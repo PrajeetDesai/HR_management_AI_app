@@ -1,0 +1,51 @@
+# Secrets - .env holds the JWT key and the field encryption keys (run.py creates it from .env.example)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Runtime data - databases, uploaded documents and photos, trained models, logs, backups
+backend/logs/
+backend/storage/
+backend/.e2e*
+backups/
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+*.sqlite
+*.sqlite3
+*.dump
+*.log
+
+# Browser test output
+test-results/
+playwright-report/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.claude/settings.local.json

@@ -1,0 +1,38 @@
+# Runtime dependencies (tested versions; minor upgrades are generally safe).
+fastapi>=0.165,<1
+uvicorn[standard]>=0.54
+sqlalchemy>=2.1,<2.2
+alembic>=1.20
+psycopg[binary]>=3.3
+pydantic>=2.14,<3
+pydantic-settings>=2.16
+email-validator>=2.4
+PyJWT>=2.15
+bcrypt>=5.0
+cryptography>=50.0
+slowapi>=0.1.10
+python-multipart>=0.0.34
+httpx>=0.29
+# LLM providers (only the one selected by LLM_PROVIDER is used at runtime)
+anthropic>=2.14
+openai>=3.60
+# Recruitment: resume parsing, portal imports, screening, offer letters
+pypdf>=7.2
+python-docx>=1.2
+openpyxl>=3.1
+scikit-learn>=1.9
+fpdf2>=2.9
+tzdata>=2025.1  # time-zone database (Windows has none built in)
+# Onboarding: document verification (OCR is optional - needs the Tesseract program, see docs/admin-guide.md)
+rapidfuzz>=3.10
+pytesseract>=0.3.13
+Pillow>=11.0
+# Attendance: optional direct pull from ZKTeco biometric devices (pure Python)
+pyzk>=0.9
+# Analytics & ML: data preparation, attrition (XGBoost), forecasting (Holt-Winters), model files
+pandas>=3.0
+xgboost>=3.1
+statsmodels>=0.15
+joblib>=1.5
+# Employee relations: sentiment of survey comments (pure Python)
+vaderSentiment>=3.3.2
