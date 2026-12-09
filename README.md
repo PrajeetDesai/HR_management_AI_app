@@ -1,6 +1,11 @@
 # HR Management System
 
-A complete HR management system for Indian companies, from the first job requisition to the final settlement. It covers employees, recruitment, onboarding, attendance, payroll, compliance, workforce planning, employee relations, exits and analytics, with role-based access, approvals, an audit log and DPDP privacy tools.
+An AI-assisted HR management system for Indian companies. It is built from an HR workload study that lists **71 HR tasks in 8 areas** and marks each one **AI** or **Manual**:
+
+- For the **32 AI tasks**, the app does most of the work (60–90%). These include resume screening, interview scheduling, document checks, attendance, payroll, PF, ESIC and PT, forecasts and attrition risk.
+- For the **39 manual tasks** that need human judgement, the app gives people records, checklists and approval chains.
+
+A person always makes the final decision. The full list is in [AI and manual HR work](#ai-and-manual-hr-work).
 
 **Simple to run:** a Python backend and a plain HTML, CSS and JavaScript frontend. There is no Node.js, no npm and no build step. FastAPI serves the frontend files itself, so **one command (`python run.py`) installs and runs everything**.
 
@@ -14,6 +19,7 @@ A complete HR management system for Indian companies, from the first job requisi
 
 ## Contents
 
+- [AI and manual HR work](#ai-and-manual-hr-work)
 - [Features](#features)
 - [Technologies used](#technologies-used)
 - [Getting started](#getting-started)
@@ -27,6 +33,144 @@ A complete HR management system for Indian companies, from the first job requisi
 - [Project structure](#project-structure)
 - [Working on the code](#working-on-the-code)
 - [Credits](#credits)
+
+## AI and manual HR work
+
+The app follows an HR workload study, *HR Work Load*. The study lists the HR tasks of a company, marks each one **AI** or **Manual**, and gives each AI task an *extent of AI*: how much of the work the app is meant to do.
+
+- **AI:** the app does most of the work. It reads, checks, calculates, scores, forecasts or drafts, and a person reviews and approves the result.
+- **Manual:** the work needs human judgement. People do it, and the app keeps the records, checklists, approvals and reminders.
+
+For the AI tasks, the app uses:
+- machine-learning models that run locally: XGBoost, Isolation Forest, Holt-Winters, TF-IDF and VADER sentiment
+- automatic document reading and checks, with optional OCR
+- rule-based calculations for payroll and statutory dues
+- optional text drafts from an AI service (OpenAI, Claude or Ollama), with templates when no service is set up
+
+Scores and suggestions never decide on their own (task 8.5).
+
+| Area | Tasks | AI | Manual | Extent of AI |
+|---|---|---|---|---|
+| 1. Recruitment and Talent Acquisition | 11 | 8 | 3 | 70–90% |
+| 2. Employee Onboarding | 7 | 3 | 4 | 90% |
+| 3. Attendance and Payroll Operations | 9 | 6 | 3 | 80–90% |
+| 4. Planning and Workforce Oversight | 10 | 2 | 8 | 70% |
+| 5. Analytics and Monitoring | 5 | 4 | 1 | 70–80% |
+| 6. Employee Relations and Performance Management | 11 | 2 | 9 | 60–70% |
+| 7. Compliance and Exit Management | 11 | 7 | 4 | 80–90% |
+| 8. Strategic and Human-Centric Roles | 7 | – | 7 | – |
+| **Total** | **71** | **32** | **39** | **60–90%** |
+
+### 1. Recruitment and Talent Acquisition
+
+| No. | HR task | AI / Manual | Extent of AI | How the app does it |
+|---|---|---|---|---|
+| 1.1 | Job description preparation | AI | 70% | Drafts the job description from the requisition, with an AI service if one is set up, otherwise from a template. HR edits it. |
+| 1.2 | Candidate sourcing | AI | 90% | Bulk resume upload and job-portal CSV/Excel import; reads each resume's details and merges duplicates. |
+| 1.3 | Vendor coordination | Manual | – | Register of recruitment vendors with contacts and notes. |
+| 1.4 | Resume screening | AI | 90% | Scores each candidate 0–100 against the job, with reasons: skills, text match (TF-IDF), experience and location. People shortlist. |
+| 1.5 | Interview scheduling | AI | 90% | Finds clashes, suggests free slots and sends invites with a calendar (.ics) file. |
+| 1.6 | Panel coordination | Manual | – | HR chooses the interview panel; the app checks the panel's interviews for clashes. |
+| 1.7 | Candidate feedback collection | Manual | – | Interviewers enter their feedback and ratings in the app. |
+| 1.8 | Candidate benchmarking | AI | 70% | Compares 2–4 candidates for a job side by side. |
+| 1.9 | Approval management | AI | 90% | Requisitions (HR → Admin) and offers (hiring manager → Admin) go through approval chains automatically. |
+| 1.10 | Offer release | AI | 90% | Fills in the offer letter template, makes a PDF and emails it to the candidate once the offer is approved. |
+| 1.11 | Follow-up communication | AI | 70% | Drafts follow-up emails to candidates (AI service or template); nothing is sent until HR has checked it. |
+
+### 2. Employee Onboarding
+
+| No. | HR task | AI / Manual | Extent of AI | How the app does it |
+|---|---|---|---|---|
+| 2.1 | Document verification | AI | 90% | Reads uploaded ID documents (OCR for photos and scans) and checks name, birth date, Aadhaar (Verhoeff) and PAN against what HR entered. HR marks each document verified or rejected. |
+| 2.2 | Technical validation | Manual | – | Onboarding checklist for the technical check. |
+| 2.3 | Employee code creation | AI | 90% | Creates the employee code in the format set in Settings, for example EMP-2026-0001. |
+| 2.4 | Human Resource Management System entry | AI | 90% | Creates the employee record and the login from the joiner's details. |
+| 2.5 | Information Technology coordination | Manual | – | IT checklist for each joiner, with status. |
+| 2.6 | Project tagging | Manual | – | Tags each joiner to a project. |
+| 2.7 | Employee induction | Manual | – | Induction sessions, invitations with a calendar file, and attendance. |
+
+### 3. Attendance and Payroll Operations
+
+| No. | HR task | AI / Manual | Extent of AI | How the app does it |
+|---|---|---|---|---|
+| 3.1 | Attendance monitoring | AI | 90% | Builds daily attendance from punches; flags late, absent and missing punches and unusual patterns (Isolation Forest). |
+| 3.2 | Biometric management | AI | 90% | Imports punch files from biometric devices, or pulls the punches from ZKTeco devices. |
+| 3.3 | Leave management | AI | 90% | Leave types, accrual, balances and holidays; leave requests go through the approval chain. |
+| 3.4 | Roster handling | Manual | – | Shifts and shift assignments. |
+| 3.5 | Payslip generation | AI | 90% | Calculates the monthly payroll (salary, overtime, claims, PF, ESIC, PT) and makes payslip PDFs. |
+| 3.6 | Reimbursement processing | AI | 80% | Claims with bill reading and policy checks; approved claims are paid with the salary. |
+| 3.7 | Overtime validation | Manual | – | Overtime found in the attendance waits for the manager's approval. |
+| 3.8 | Payroll auditing | Manual | – | Payroll runs go Draft → Reviewed → Locked, so HR checks them before they are final. |
+| 3.9 | Travel allowance and daily allowance processing | AI | 80% | Checks travel claims against the TA/DA policy. |
+
+### 4. Planning and Workforce Oversight
+
+| No. | HR task | AI / Manual | Extent of AI | How the app does it |
+|---|---|---|---|---|
+| 4.1 | Headcount planning | Manual | – | Planned headcount per department and year, compared with the actual headcount. |
+| 4.2 | Skill mapping | Manual | – | Skills matrix: each employee's skills, with a level from 1 to 5. |
+| 4.3 | Forecasting | AI | 70% | Headcount and hiring forecasts (Holt-Winters). |
+| 4.4 | Site tracking | Manual | – | Employees per site, from the employee records. |
+| 4.5 | Movement tracking | Manual | – | Site and project transfers, with history. |
+| 4.6 | Utilization monitoring | AI | 70% | Billable and bench time, with alerts for low utilization. |
+| 4.7 | Bench and billable tracking | Manual | – | Billable, bench and non-billable periods for each employee. |
+| 4.8 | Training coordination | Manual | – | Training calendar, nominations and attendance. |
+| 4.9 | Gap analysis | Manual | – | Compares the skills each department or project needs with the skills matrix. |
+| 4.10 | Training effectiveness tracking | Manual | – | Scores before and after each training, and feedback. |
+
+### 5. Analytics and Monitoring
+
+| No. | HR task | AI / Manual | Extent of AI | How the app does it |
+|---|---|---|---|---|
+| 5.1 | Attrition monitoring | AI | 70% | Risk of resigning, with reasons (XGBoost). HR and Admin only; consent is respected and no protected attributes are used. |
+| 5.2 | Turnaround time tracking | Manual | – | Time taken by hiring, onboarding, approvals and grievances, against targets set by HR. |
+| 5.3 | Cost analysis | AI | 80% | Employer cost by department and project, with unusual payroll costs flagged (Isolation Forest). |
+| 5.4 | Utilization analysis | AI | 80% | Utilization (billable days out of billable and bench days) and its trend. |
+| 5.5 | Payroll cost analysis | AI | 80% | Payroll cost from reviewed and locked payroll runs and settlements, and its trend. |
+
+### 6. Employee Relations and Performance Management
+
+| No. | HR task | AI / Manual | Extent of AI | How the app does it |
+|---|---|---|---|---|
+| 6.1 | Engagement surveys | AI | 70% | Surveys with optional anonymous answers; sentiment of the comments (VADER) and a summary of topics. |
+| 6.2 | Performance feedback collection | Manual | – | Performance feedback recorded in the app. |
+| 6.3 | Grievance logging | AI | 60% | Suggests a category and priority for each grievance (safety and harassment words raise the priority). HR can change them, which improves later suggestions. Grievances can be anonymous. |
+| 6.4 | Engagement event coordination | Manual | – | Engagement events with participants. |
+| 6.5 | Appraisal management | Manual | – | Appraisal cycles with self and manager reviews. |
+| 6.6 | Rating calculations | Manual | – | Calculates the rating from KPI and competency scores, with the weights and bands set by HR. |
+| 6.7 | Increment planning | Manual | – | Increment proposals go through an approval chain; approval updates the salary structure. |
+| 6.8 | Issue handling | Manual | – | Case register for employee issues. |
+| 6.9 | Conflict resolution | Manual | – | Case register for conflicts. |
+| 6.10 | Retention efforts | Manual | – | Case register for retention actions. |
+| 6.11 | Key Performance Indicator definition | Manual | – | KPIs for each role or designation. |
+
+### 7. Compliance and Exit Management
+
+| No. | HR task | AI / Manual | Extent of AI | How the app does it |
+|---|---|---|---|---|
+| 7.1 | Provident Fund compliance | AI | 90% | Calculates PF in the payroll and makes the PF ECR file and challan. |
+| 7.2 | Employee State Insurance Corporation compliance | AI | 90% | Calculates ESIC in the payroll and makes the ESIC file and challan. |
+| 7.3 | Professional Tax handling | AI | 90% | Applies each state's PT slabs in the payroll and makes the PT register and challan. |
+| 7.4 | Audit record maintenance | AI | 90% | Keeps the statutory files, challans and salary registers of every payroll run; the audit log records every change. |
+| 7.5 | Contractor document management | Manual | – | Contractor documents with expiry alerts. |
+| 7.6 | Labour law tracking | Manual | – | Register of labour law updates. |
+| 7.7 | Resignation handling | AI | 80% | Works out the notice period and last working day from the exit policy; clearance by each department. |
+| 7.8 | Knowledge transfer documentation | Manual | – | Knowledge transfer items and documents for each exit. |
+| 7.9 | Full and final settlement | AI | 90% | Calculates the settlement: held salary, claims, leave encashment, gratuity and recoveries. |
+| 7.10 | Exit letter generation | AI | 90% | Makes relieving and experience letters as PDFs. |
+| 7.11 | Exit interview management | Manual | – | Private exit interviews; only HR and Admin see the answers. |
+
+### 8. Strategic and Human-Centric Roles
+
+| No. | HR task | AI / Manual | Extent of AI | How the app does it |
+|---|---|---|---|---|
+| 8.1 | Stakeholder coordination | Manual | – | Stakeholder register with owner, status and due date. |
+| 8.2 | Strategic planning | Manual | – | Register of strategic plans. |
+| 8.3 | Vendor coordination | Manual | – | Uses the vendor screens of Recruitment (1.3). |
+| 8.4 | Panel coordination | Manual | – | Uses the interview panel screens of Recruitment (1.6). |
+| 8.5 | Human intervention-based decision making | Manual | – | Register of decisions. Every AI result in the app waits for a person's decision. |
+| 8.6 | Employee retention strategy | Manual | – | Register of retention strategies. |
+| 8.7 | Conflict management | Manual | – | Register of conflict management. |
 
 ## Features
 
