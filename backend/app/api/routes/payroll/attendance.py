@@ -100,7 +100,7 @@ def correct(day_id: int, body: CorrectionIn, db: DB, _: User = CanUpdate):
     before = {"status": a.status, "first_in": a.first_in, "last_out": a.last_out}
     a.status, a.first_in, a.last_out, a.note = body.status, body.first_in, body.last_out, body.note[:300]
     if body.first_in and body.last_out:
-        a.worked_minutes = max(0, svc.minutes(body.last_out) - svc.minutes(body.first_in))
+        a.worked_minutes = (svc.minutes(body.last_out) - svc.minutes(body.first_in)) % (24 * 60)  # out before in: a night shift
     a.flags = [f for f in (a.flags or []) if f not in ("missing_punch", "absent")]
     if body.status == DayStatus.ABSENT:
         a.flags.append("absent")

@@ -1,4 +1,4 @@
-/** Leave (3.3): apply, balances, my requests, team calendar, holidays and leave types. */
+/** Leave (3.3): apply, balances, my requests, team calendar, holidays, HR's balance adjustments and leave types. */
 import { api } from '../../api.js'
 import { auth } from '../../auth.js'
 import { $, formData, html, on, render } from '../../dom.js'
@@ -6,14 +6,16 @@ import { formatDate } from '../../format.js'
 import {
   alertBox, badge, btn, confirmDialog, emptyState, field, ico, monthCalendar, openDrawer, setFieldErrors, skeletonRows, tabs, toast, withBusy,
 } from '../../ui.js'
+import { choosePerson } from '../people.js'
 import { heading, isHR, isoDate, statusChip, ymNow } from './common.js'
 
 export async function leavePage(main, params, query = {}) {
   const me = auth.user.employee_id
   render(main, html`${heading('Leave', 'Apply for leave, see your balances and who is away.', me ? btn('Apply for leave', { icon: 'plus', attrs: 'data-apply' }) : '', '#/attendance-payroll/leave')}<div data-tabs></div>`)
   const items = [me && { id: 'mine', label: 'My leave', icon: 'user' }, auth.user.role !== 'employee' && { id: 'team', label: 'Team calendar', icon: 'calendar-days' },
-    { id: 'holidays', label: 'Holidays', icon: 'calendar-range' }, isHR() && { id: 'types', label: 'Leave types', icon: 'settings' }].filter(Boolean)
-  const renderers = { mine, team, holidays, types }
+    { id: 'holidays', label: 'Holidays', icon: 'calendar-range' }, isHR() && { id: 'balances', label: 'Balances', icon: 'scale' },
+    isHR() && { id: 'types', label: 'Leave types', icon: 'settings' }].filter(Boolean)
+  const renderers = { mine, team, holidays, balances, types }
   const t = tabs($('[data-tabs]', main), { tabs: items, active: query.tab || items[0].id, onChange: (id, panel) => renderers[id](panel) })
   $('[data-apply]', main)?.addEventListener('click', () => applyForm(() => t.select('mine')))
 }
@@ -124,27 +126,91 @@ async function holidays(panel) {
 
 async function types(panel) {
   const list = await api.get('/leave/types')
-  render(panel, html`<section class="card"><div class="card-header"><div><h2 class="card-title">Leave types and accrual</h2><p class="card-desc">Monthly accrual adds quota/12 each month; yearly gives the full quota on 1 January.</p></div></div>
-    <div class="card-body"><ul class="list-divided">${list.map((t) => html`<li class="list-row wrap"><div class="flex-1 min-w-0"><p class="bold">${t.name} <span class="mono">${t.code}</span> ${t.paid ? '' : badge('Unpaid', 'warning')}</p>
+  render(panel, html`<section class="card" data-root><div class="card-header"><div><h2 class="card-title">Leave types and accrual</h2><p class="card-desc">Monthly accrual adds quota/12 each month; yearly gives the full quota on 1 January.</p></div>
+      ${btn('New leave type', { icon: 'plus', attrs: 'data-new' })}</div>
+    <div class="card-body"><ul class="list-divided">${list.map((t) => html`<li class="list-row wrap"><div class="flex-1 min-w-0"><p class="bold">${t.name} <span class="mono">${t.code}</span> ${t.paid ? '' : badge('Unpaid', 'warning')}${t.is_active ? '' : badge('Inactive', 'secondary')}</p>
       <p class="muted text-xs">${t.paid ? `${t.annual_quota} days/year, ${t.accrual} accrual, carry forward up to ${t.carry_forward_max}` : 'No balance; reduces pay'} · ${t.allow_half_day ? 'half days allowed' : 'full days only'}</p></div>
       ${btn(`Edit ${t.name}`, { variant: 'ghost', size: 'sm', icon: 'pencil', iconOnly: true, attrs: `data-edit="${t.id}"` })}</li>`)}</ul></div></section>`)
-  on(panel, 'click', '[data-edit]', (e, b) => {
-    const t = list.find((x) => String(x.id) === b.dataset.edit)
-    const d = openDrawer({ title: `Edit ${t.name}`, body: html`<form id="lt-form" class="stack" novalidate>
-      <div class="grid-2">${field({ label: 'Name', name: 'name', value: t.name })}${field({ label: 'Code', name: 'code', value: t.code })}
-        ${field({ label: 'Days per year', name: 'annual_quota', type: 'number', value: t.annual_quota, attrs: 'min="0" step="0.5"' })}
-        ${field({ label: 'Accrual', name: 'accrual', type: 'select', value: t.accrual, options: [{ value: 'yearly', label: 'Yearly' }, { value: 'monthly', label: 'Monthly' }] })}
-        ${field({ label: 'Carry forward up to', name: 'carry_forward_max', type: 'number', value: t.carry_forward_max, attrs: 'min="0" step="0.5"' })}</div>
-      <label class="check-inline"><input type="checkbox" class="checkbox" name="paid" ${t.paid ? 'checked' : ''}> Paid leave</label>
-      <label class="check-inline"><input type="checkbox" class="checkbox" name="allow_half_day" ${t.allow_half_day ? 'checked' : ''}> Half days allowed</label>
-      <label class="check-inline"><input type="checkbox" class="checkbox" name="is_active" ${t.is_active ? 'checked' : ''}> Active</label></form>`,
-      footer: html`${btn('Cancel', { variant: 'outline', attrs: 'data-close' })}${btn('Save', { type: 'submit', icon: 'save', attrs: 'form="lt-form"' })}` })
-    $('#lt-form', d.body).addEventListener('submit', async (ev) => {
+  const root = $('[data-root]', panel) // drawn again after each save: its click handler goes with it
+  const edit = (t = null) => {
+    const d = openDrawer({ title: t ? `Edit ${t.name}` : 'New leave type', description: t ? '' : 'For example Paternity leave. It is offered to everyone from now on.',
+      body: html`<form id="lt-form" class="stack" novalidate>
+      <div class="grid-2">${field({ label: 'Name', name: 'name', value: t?.name || '', required: true })}${field({ label: 'Code', name: 'code', value: t?.code || '', required: true, hint: 'Up to 10 letters, for example PL' })}
+        ${field({ label: 'Days per year', name: 'annual_quota', type: 'number', value: t?.annual_quota ?? 0, attrs: 'min="0" max="365" step="0.5"' })}
+        ${field({ label: 'Accrual', name: 'accrual', type: 'select', value: t?.accrual || 'yearly', options: [{ value: 'yearly', label: 'Yearly' }, { value: 'monthly', label: 'Monthly' }] })}
+        ${field({ label: 'Carry forward up to', name: 'carry_forward_max', type: 'number', value: t?.carry_forward_max ?? 0, attrs: 'min="0" max="365" step="0.5"' })}</div>
+      <label class="check-inline"><input type="checkbox" class="checkbox" name="paid" ${!t || t.paid ? 'checked' : ''}> Paid leave</label>
+      <label class="check-inline"><input type="checkbox" class="checkbox" name="allow_half_day" ${!t || t.allow_half_day ? 'checked' : ''}> Half days allowed</label>
+      <label class="check-inline"><input type="checkbox" class="checkbox" name="is_active" ${!t || t.is_active ? 'checked' : ''}> Active</label></form>`,
+      footer: html`${btn('Cancel', { variant: 'outline', attrs: 'data-close' })}${btn(t ? 'Save' : 'Add leave type', { type: 'submit', icon: t ? 'save' : 'plus', attrs: 'form="lt-form"' })}` })
+    $('#lt-form', d.body).addEventListener('submit', (ev) => {
       ev.preventDefault()
       const f = ev.currentTarget
       const v = formData(f)
-      try { await api.put(`/leave/types/${t.id}`, { name: v.name, code: v.code, annual_quota: Number(v.annual_quota), accrual: v.accrual, carry_forward_max: Number(v.carry_forward_max),
-        paid: f.elements.paid.checked, allow_half_day: f.elements.allow_half_day.checked, is_active: f.elements.is_active.checked }); d.close(); toast.success('Leave type saved'); types(panel) } catch (err) { setFieldErrors(f, { name: err.message }) }
+      if (!v.name || !v.code) return setFieldErrors(f, { name: v.name ? '' : 'Name the leave type', code: v.code ? '' : 'Give it a short code' })
+      const body = { name: v.name, code: v.code, annual_quota: Number(v.annual_quota || 0), accrual: v.accrual, carry_forward_max: Number(v.carry_forward_max || 0),
+        paid: f.elements.paid.checked, allow_half_day: f.elements.allow_half_day.checked, is_active: f.elements.is_active.checked }
+      withBusy($('button[type=submit]', d.el), async () => {
+        try {
+          await (t ? api.put(`/leave/types/${t.id}`, body) : api.post('/leave/types', body))
+          d.close(); toast.success(t ? 'Leave type saved' : 'Leave type added'); types(panel)
+        } catch (err) { setFieldErrors(f, Object.keys(err.fields || {}).length ? err.fields : { [err.status === 409 ? 'code' : 'name']: err.message }) }
+      })
     })
-  })
+  }
+  $('[data-new]', root).addEventListener('click', () => edit())
+  on(root, 'click', '[data-edit]', (e, b) => edit(list.find((x) => String(x.id) === b.dataset.edit)))
+}
+
+async function balances(panel) {
+  const who = await choosePerson()
+  const thisYear = new Date().getFullYear()
+  render(panel, html`<section class="card"><div class="card-header"><div><h2 class="card-title">Leave balances</h2>
+      <p class="card-desc">See anyone's balances. Set the days carried forward from last year, or correct a balance. Both are recorded in the audit log.</p></div></div>
+    <div class="card-body"><form class="grid-2 mb-4" novalidate data-pick>${field({ label: 'Employee', name: 'employee_id', type: 'select', options: who.options })}
+      ${field({ label: 'Year', name: 'year', type: 'select', value: thisYear, options: [thisYear + 1, thisYear, thisYear - 1].map((y) => ({ value: y, label: String(y) })) })}</form>
+      <div data-list aria-live="polite"></div></div></section>`)
+  const pick = $('[data-pick]', panel)
+  who.bind($('[name=employee_id]', pick))
+  const list = $('[data-list]', panel)
+  const load = async () => {
+    const v = formData(pick)
+    if (!v.employee_id) return render(list, emptyState({ icon: 'users', title: 'Nobody to show', compact: true }))
+    render(list, skeletonRows(3))
+    let b
+    try { b = await api.get('/leave/balances', { employee_id: v.employee_id, year: v.year }) } catch (err) { return render(list, alertBox('error', err.message)) }
+    const paid = b.balances.filter((x) => x.leave_type.paid)
+    render(list, html`<div data-root>${paid.length ? html`<ul class="list-divided">${paid.map((x) => html`<li class="list-row wrap"><div class="flex-1 min-w-0">
+        <p class="bold">${x.leave_type.name} · ${x.available} available</p>
+        <p class="muted text-xs">Carried forward ${x.opening} · accrued ${x.accrued} · adjusted ${x.adjusted > 0 ? '+' : ''}${x.adjusted} · used ${x.used} · pending ${x.pending}</p></div>
+        ${btn(`Adjust ${x.leave_type.name}`, { variant: 'outline', size: 'sm', icon: 'pencil', attrs: `data-adjust="${x.leave_type.id}"` })}</li>`)}</ul>`
+      : html`<p class="muted text-sm">No paid leave types.</p>`}</div>`)
+    on($('[data-root]', list), 'click', '[data-adjust]', (e, btnEl) => {
+      const x = paid.find((p) => String(p.leave_type.id) === btnEl.dataset.adjust)
+      const d = openDrawer({ title: `Adjust ${x.leave_type.name}`, description: `${b.employee.full_name} · ${b.year}`, body: html`<form id="adj-form" class="stack" novalidate>
+        ${field({ label: 'Carried forward from last year (days)', name: 'opening', type: 'number', value: x.opening, attrs: `min="0" max="${x.leave_type.carry_forward_max}" step="0.5"`,
+          hint: `${x.leave_type.name} allows carrying forward up to ${x.leave_type.carry_forward_max} days.` })}
+        ${field({ label: 'Correction (days, + or -)', name: 'adjusted', type: 'number', value: x.adjusted, attrs: 'min="-365" max="365" step="0.5"',
+          hint: 'Replaces the correction set before. For example 2 adds two days; -1 takes one away.' })}<div data-error></div></form>`,
+        footer: html`${btn('Cancel', { variant: 'outline', attrs: 'data-close' })}${btn('Save', { type: 'submit', icon: 'save', attrs: 'form="adj-form"' })}` })
+      $('#adj-form', d.body).addEventListener('submit', (ev) => {
+        ev.preventDefault()
+        const f = ev.currentTarget
+        const a = formData(f)
+        const changed = (name) => (a[name] === '' || Number(a[name]) === x[name] ? undefined : Number(a[name])) // only what HR changed is sent
+        withBusy($('button[type=submit]', d.el), async () => {
+          try {
+            await api.post('/leave/balances/adjust', { employee_id: Number(v.employee_id), leave_type_id: x.leave_type.id, year: Number(v.year),
+              opening: changed('opening'), adjusted: changed('adjusted') })
+            d.close(); toast.success('Balance saved'); load()
+          } catch (err) {
+            setFieldErrors(f, err.fields)
+            render($('[data-error]', f), alertBox('error', 'Not saved', err.message))
+          }
+        })
+      })
+    })
+  }
+  pick.addEventListener('change', load)
+  load()
 }

@@ -184,6 +184,7 @@
 .tab-count { padding: 0 6px; border-radius: var(--radius-full); background: var(--color-surface-2); font-size: var(--text-2xs); font-weight: var(--weight-semibold); }
 .tab-panel { padding-top: var(--space-5); }
 .tab-panel:not([hidden]) { animation: fade-up var(--duration-base) var(--ease-out) both; }
+.tab-panel.no-fade { animation: none; } /* drawn again while on screen */
 
 /* ---- Modal & drawer (native <dialog>) ---------------------------------- */
 dialog { padding: 0; border: 0; background: transparent; color: inherit; max-width: none; max-height: none; }

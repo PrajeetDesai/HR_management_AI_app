@@ -145,22 +145,34 @@ async function kpis(panel) {
   const [list, lk] = await Promise.all([api.get(`${R}/kpis`), api.get('/lookups')])
   const byRole = {}
   for (const k of list) (byRole[k.designation.name] ||= []).push(k)
-  render(panel, html`<div class="toolbar mb-4">${btn('Add KPI', { icon: 'plus', attrs: 'data-new' })}</div>
+  render(panel, html`<div data-root><div class="toolbar mb-4">${btn('Add KPI', { icon: 'plus', attrs: 'data-new' })}</div>
     ${Object.keys(byRole).length ? html`<div class="grid-2">${Object.entries(byRole).map(([role, ks]) => html`<section class="card"><div class="card-header"><h2 class="card-title">${role}</h2></div>
       <div class="card-body"><ul class="list-divided">${ks.map((k) => html`<li class="list-row wrap"><span class="flex-1"><span class="bold">${k.name}</span><span class="block muted text-xs">Target: ${k.target || '—'}</span></span>
-        ${badge(`Weight ${k.weight}`, 'outline')}${k.is_active ? '' : badge('Inactive', 'secondary')}</li>`)}</ul></div></section>`)}</div>`
-      : html`<div class="card">${emptyState({ icon: 'target', title: 'No KPIs', description: 'Define KPIs for each role; they are copied into appraisals at launch.' })}</div>`}`)
-  $('[data-new]', panel).addEventListener('click', () => {
-    const m = openModal({ title: 'Add KPI', size: 'sm', body: html`<form class="stack" novalidate data-f>${field({ label: 'Role', name: 'designation_id', type: 'select', options: lk.designations.map((d) => ({ value: d.id, label: d.name })) })}
-      ${field({ label: 'KPI', name: 'name', required: true })}${field({ label: 'Target', name: 'target' })}${field({ label: 'Weight', name: 'weight', type: 'number', value: 1, attrs: 'min="0.5" step="0.5"' })}</form>`,
-      footer: html`${btn('Cancel', { variant: 'outline', attrs: 'data-close' })}${btn('Add', { icon: 'plus', attrs: 'data-go' })}` })
+        ${badge(`Weight ${k.weight}`, 'outline')}${k.is_active ? '' : badge('Inactive', 'secondary')}
+        ${btn(`Edit ${k.name}`, { variant: 'ghost', size: 'sm', icon: 'pencil', iconOnly: true, attrs: `data-edit="${k.id}"` })}</li>`)}</ul></div></section>`)}</div>`
+      : html`<div class="card">${emptyState({ icon: 'target', title: 'No KPIs', description: 'Define KPIs for each role; they are copied into appraisals at launch.' })}</div>`}</div>`)
+  const root = $('[data-root]', panel) // drawn again after each save: its click handler goes with it
+  const form = (k = null) => {
+    const m = openModal({ title: k ? `Edit ${k.name}` : 'Add KPI', size: 'sm', body: html`<form class="stack" novalidate data-f>
+      ${field({ label: 'Role', name: 'designation_id', type: 'select', value: k?.designation.id, options: lk.designations.map((d) => ({ value: d.id, label: d.name })) })}
+      ${field({ label: 'KPI', name: 'name', required: true, value: k?.name || '' })}${field({ label: 'Target', name: 'target', value: k?.target || '' })}
+      ${field({ label: 'Weight', name: 'weight', type: 'number', value: k?.weight ?? 1, attrs: 'min="0.5" step="0.5"' })}
+      ${k ? html`<label class="check-inline"><input type="checkbox" class="checkbox" name="is_active" ${k.is_active ? 'checked' : ''}> Active (inactive KPIs are left out of new appraisals)</label>` : ''}</form>`,
+      footer: html`${btn('Cancel', { variant: 'outline', attrs: 'data-close' })}${btn(k ? 'Save' : 'Add', { icon: k ? 'save' : 'plus', attrs: 'data-go' })}` })
     $('[data-go]', m.el).addEventListener('click', (e) => withBusy(e.currentTarget, async () => {
       const f = $('[data-f]', m.el)
       const v = formData(f)
       if (!v.name) return setFieldErrors(f, { name: 'Name the KPI' })
-      try { await api.post(`${R}/kpis`, { designation_id: Number(v.designation_id), name: v.name, target: v.target || '', weight: Number(v.weight || 1) }); m.close(); toast.success('KPI added'); kpis(panel) } catch (err) { setFieldErrors(f, { name: err.message }) }
+      const body = { designation_id: Number(v.designation_id), name: v.name, description: k?.description || '', target: v.target || '', weight: Number(v.weight || 1),
+        is_active: k ? f.elements.is_active.checked : true }
+      try {
+        await (k ? api.put(`${R}/kpis/${k.id}`, body) : api.post(`${R}/kpis`, body))
+        m.close(); toast.success(k ? 'KPI saved' : 'KPI added'); kpis(panel)
+      } catch (err) { setFieldErrors(f, { name: err.message }) }
     }))
-  })
+  }
+  $('[data-new]', root).addEventListener('click', () => form())
+  on(root, 'click', '[data-edit]', (e, b) => form(list.find((k) => String(k.id) === b.dataset.edit)))
 }
 
 async function increments(panel) {

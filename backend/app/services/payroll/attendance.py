@@ -5,8 +5,10 @@ process()    punches -> one AttendanceDay per employee per day, with flags:
              late (after shift start + grace), missing_punch (a single punch), early_exit,
              absent (working day, no punch, no leave/holiday). Extra time >= min_ot_minutes
              creates a pending OvertimeEntry for the manager (3.7).
+             Punches belong to a day's shift, not to a calendar day (PunchDays): the 06:00
+             punch after a 22:00-06:00 night shift belongs to the night before.
 anomalies()  scikit-learn IsolationForest over per-employee monthly features
-             (arrival time, its spread, late/absence/missing-punch rates, hours worked).
+             (arrival against the shift start, its spread, late/absence/missing-punch rates, hours worked).
 read_table / import_punches   CSV or Excel exports with a column mapping.
 pull_from_device              optional ZKTeco pull with pyzk when ZK_DEVICE_IP is set.
 """
@@ -47,6 +49,43 @@ def minutes(t: time) -> int:
 def shift_minutes(shift: Shift) -> int:
     span = minutes(shift.end_time) - minutes(shift.start_time)
     return span if span > 0 else span + 24 * 60
+
+
+def shift_bounds(shift: Shift, day: date) -> tuple[datetime, datetime]:
+    """When the shift of `day` starts and ends; a night shift ends the next morning."""
+    begins = datetime.combine(day, shift.start_time)
+    return begins, begins + timedelta(minutes=shift_minutes(shift))
+
+
+class PunchDays:
+    """Which day's shift a punch belongs to.
+
+    Between two shifts the cut-off is two thirds of the way from the end of one shift to the start of the next
+    (people stay late more often than they come early). So the 06:02 punch after a 22:00-06:00 night shift
+    belongs to the night before, and so does the 00:40 punch of someone on the 09:30-18:30 shift who stayed late.
+    """
+
+    def __init__(self, shift_of):
+        self.shift_of = shift_of  # (employee_id, day) -> Shift
+        self.cutoffs: dict[tuple[int, date], datetime] = {}
+
+    def cutoff(self, emp_id: int, day: date) -> datetime:
+        """Punches from this moment on belong to the next day."""
+        key = (emp_id, day)
+        if key not in self.cutoffs:
+            ends = shift_bounds(self.shift_of(emp_id, day), day)[1]
+            nxt = day + timedelta(days=1)
+            begins = shift_bounds(self.shift_of(emp_id, nxt), nxt)[0]
+            self.cutoffs[key] = ends + max(begins - ends, timedelta(0)) * 2 / 3
+        return self.cutoffs[key]
+
+    def __call__(self, emp_id: int, at: datetime) -> date:
+        day = at.date()
+        if at < self.cutoff(emp_id, day - timedelta(days=1)):
+            return day - timedelta(days=1)
+        if at >= self.cutoff(emp_id, day):
+            return day + timedelta(days=1)
+        return day
 
 
 def default_shift(db: Session) -> Shift:
@@ -94,7 +133,8 @@ def active_employees(db: Session, start: date, end: date, ids: set[int] | None =
 
 def evaluate_day(shift: Shift, day: date, punches: list[datetime], *, holiday: str | None, leave: LeaveRequest | None,
                  min_ot_minutes: int = 60) -> dict:
-    """Pure rule for one employee-day. Returns AttendanceDay fields plus `ot_minutes`."""
+    """Pure rule for one employee-day: the punches of that day's shift (a night shift's end the next morning).
+    Returns AttendanceDay fields plus `ot_minutes`."""
     out = {"shift_id": shift.id, "first_in": None, "last_out": None, "worked_minutes": 0, "late_minutes": 0, "flags": [], "ot_minutes": 0}
     working = day.weekday() not in (shift.weekly_offs or []) and not holiday
     if leave is not None and not punches:
@@ -116,12 +156,12 @@ def evaluate_day(shift: Shift, day: date, punches: list[datetime], *, holiday: s
         out["last_out"] = last.time().replace(second=0, microsecond=0)
         out["worked_minutes"] = int((last - first).total_seconds() // 60)
     if working:
-        late = minutes(first.time()) - minutes(shift.start_time)
+        begins, ends = shift_bounds(shift, day)
+        late = int((first - begins).total_seconds() // 60)
         if late > shift.grace_minutes:
             out["late_minutes"] = late
             out["flags"].append("late")
-        if out["last_out"] and minutes(shift.end_time) > minutes(shift.start_time) \
-                and minutes(out["last_out"]) < minutes(shift.end_time) - shift.grace_minutes:
+        if out["last_out"] and last < ends - timedelta(minutes=shift.grace_minutes):
             out["flags"].append("early_exit")
     if out["worked_minutes"]:
         out["status"] = DayStatus.HALF_DAY if working and out["worked_minutes"] < shift.half_day_minutes else DayStatus.PRESENT
@@ -152,10 +192,14 @@ def process(db: Session, start: date, end: date, employee_ids: set[int] | None =
 
     resolver = ShiftResolver(db, None if employee_ids is None else ids)
     holidays = holidays_between(db, start, end)
+    shift_day = PunchDays(resolver)
     punches: dict[tuple[int, date], list[datetime]] = defaultdict(list)
-    for emp_id, at in db.execute(select(Punch.employee_id, Punch.punched_at).where(
-            *of_these(Punch.employee_id), Punch.punched_at >= datetime.combine(start, time.min), Punch.punched_at <= datetime.combine(end, time.max))):
-        punches[(emp_id, at.date())].append(at)
+    for emp_id, at in db.execute(select(Punch.employee_id, Punch.punched_at).where(  # a day either side: night shifts cross midnight
+            *of_these(Punch.employee_id), Punch.punched_at >= datetime.combine(start - timedelta(days=1), time.min),
+            Punch.punched_at <= datetime.combine(end + timedelta(days=1), time.max))):
+        d = shift_day(emp_id, at)
+        if start <= d <= end:
+            punches[(emp_id, d)].append(at)
     leave_on: dict[tuple[int, date], LeaveRequest] = {}
     for lr in db.scalars(select(LeaveRequest).options(lazyload("*")).where(
             *of_these(LeaveRequest.employee_id), LeaveRequest.status == RequestStatus.APPROVED, LeaveRequest.start_date <= end, LeaveRequest.end_date >= start)):
@@ -205,9 +249,14 @@ def process(db: Session, start: date, end: date, employee_ids: set[int] | None =
 # ---------------------------------------------------------------------------
 # Anomaly detection (Isolation Forest)
 # ---------------------------------------------------------------------------
-FEATURES = [("avg_arrival", "average arrival time"), ("arrival_spread", "how much arrival time varies"),
+FEATURES = [("avg_arrival", "average arrival against the shift start"), ("arrival_spread", "how much arrival time varies"),
             ("late_rate", "share of late days"), ("absence_rate", "share of absent days"),
             ("missing_punch_rate", "share of days with a missing punch"), ("avg_hours", "average hours worked")]
+
+
+def arrival(first_in: time, shift_start: time) -> int:
+    """Minutes after the shift start (negative: before it), so night and day shifts compare fairly."""
+    return (minutes(first_in) - minutes(shift_start) + 720) % 1440 - 720
 
 
 def _spread(values: list[float]) -> float:
@@ -220,22 +269,25 @@ def anomalies(db: Session, start: date, end: date, employee_ids: set[int] | None
     import numpy as np
     from sklearn.ensemble import IsolationForest
 
-    stmt = (select(AttendanceDay.employee_id, AttendanceDay.status, AttendanceDay.first_in, AttendanceDay.worked_minutes, AttendanceDay.flags)
+    stmt = (select(AttendanceDay.employee_id, AttendanceDay.status, AttendanceDay.first_in, AttendanceDay.worked_minutes, AttendanceDay.flags,
+                   AttendanceDay.shift_id)
             .where(AttendanceDay.day >= start, AttendanceDay.day <= end, AttendanceDay.status.in_((DayStatus.PRESENT, DayStatus.HALF_DAY, DayStatus.ABSENT))))
     if employee_ids is not None:
         stmt = stmt.where(AttendanceDay.employee_id.in_(employee_ids or {-1}))
     per_emp: dict[int, list] = defaultdict(list)
     for emp_id, *day in db.execute(stmt.order_by(AttendanceDay.employee_id)):
         per_emp[emp_id].append(day)
+    starts = {s.id: s.start_time for s in db.scalars(select(Shift))}
+    usual = default_shift(db).start_time if starts else time(9, 30)  # days without a shift (corrected by hand)
     rows, emps = [], []
     for emp_id, work in per_emp.items():
         if len(work) < 5:
             continue
-        arrivals = [minutes(first_in) for _, first_in, _, _ in work if first_in] or [0]
-        hours = [worked / 60 for _, first_in, worked, _ in work if first_in and worked] or [0]
-        rows.append([sum(arrivals) / len(arrivals), _spread(arrivals), sum("late" in flags for *_, flags in work) / len(work),
+        arrivals = [arrival(first_in, starts.get(shift_id, usual)) for _, first_in, _, _, shift_id in work if first_in] or [0]
+        hours = [worked / 60 for _, first_in, worked, _, _ in work if first_in and worked] or [0]
+        rows.append([sum(arrivals) / len(arrivals), _spread(arrivals), sum("late" in flags for _, _, _, flags, _ in work) / len(work),
                      sum(status == DayStatus.ABSENT for status, *_ in work) / len(work),
-                     sum("missing_punch" in flags for *_, flags in work) / len(work), sum(hours) / len(hours)])
+                     sum("missing_punch" in flags for _, _, _, flags, _ in work) / len(work), sum(hours) / len(hours)])
         emps.append(emp_id)
     if len(rows) < 8:
         return {"analysed": len(rows), "items": [], "note": "At least 8 employees with 5+ working days are needed for pattern detection."}
@@ -255,8 +307,11 @@ def anomalies(db: Session, start: date, end: date, employee_ids: set[int] | None
         for j, (key, label) in enumerate(FEATURES):
             if abs(z[j]) >= 2.5:
                 value = X[i][j]
-                shown = (f"{int(value // 60):02d}:{int(value % 60):02d}" if key == "avg_arrival" else
-                         f"{value:.0f} min" if key == "arrival_spread" else f"{value * 100:.0f}%" if key.endswith("rate") else f"{value:.1f} h")
+                if key == "avg_arrival":
+                    reasons.append(f"Arrives {'later' if z[j] > 0 else 'earlier'} than colleagues "
+                                   f"(on average {abs(value):.0f} min {'after' if value >= 0 else 'before'} the shift start)")
+                    continue
+                shown = f"{value:.0f} min" if key == "arrival_spread" else f"{value * 100:.0f}%" if key.endswith("rate") else f"{value:.1f} h"
                 reasons.append(f"{'Higher' if z[j] > 0 else 'Lower'} {label} than colleagues ({shown})")
         items.append({"employee": {"id": emp.id, "employee_code": emp.employee_code, "full_name": emp.full_name},
                       "score": round(float(scores[i]), 3), "reasons": reasons or ["Unusual combination of attendance patterns"],
@@ -379,6 +434,8 @@ def import_punches(db: Session, headers: list[str], rows: list[list[str]], mappi
         all_days = [d for ds in touched.values() for d in ds]
         start = min(all_days)
         end = max(all_days)
+        if (end - start).days < 92:
+            start -= timedelta(days=1)  # an early-morning punch can end the night shift of the day before
         if (end - start).days <= 92:
             processed = process(db, start, end, set(touched))
     return {"created": created, "duplicates": duplicates, "unknown_ids": sorted(unknown)[:50], "unknown_count": len(unknown),

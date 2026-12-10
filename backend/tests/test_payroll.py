@@ -141,6 +141,42 @@ def test_attendance_rules():
     assert worked_sunday["status"] == "present" and worked_sunday["ot_minutes"] == 240 and "late" not in worked_sunday["flags"]
 
 
+def night():
+    return Shift(id=2, name="N", code="N", start_time=time(22, 0), end_time=time(6, 0), grace_minutes=10, half_day_minutes=240, weekly_offs=[6])
+
+
+def early():
+    return Shift(id=3, name="E", code="E", start_time=time(6, 0), end_time=time(14, 0), grace_minutes=10, half_day_minutes=240, weekly_offs=[6])
+
+
+def test_night_shift_rules():
+    s, tue = night(), MON + timedelta(days=1)
+    ok = attendance.evaluate_day(s, MON, [at(MON, 22, 5), at(tue, 6, 2)], holiday=None, leave=None)
+    assert (ok["status"], ok["worked_minutes"], ok["flags"], ok["ot_minutes"]) == ("present", 477, [], 0)
+    late = attendance.evaluate_day(s, MON, [at(tue, 0, 15), at(tue, 6, 0)], holiday=None, leave=None)
+    assert late["late_minutes"] == 135 and "late" in late["flags"]  # arrived after midnight
+    left_early = attendance.evaluate_day(s, MON, [at(MON, 22, 0), at(tue, 3, 0)], holiday=None, leave=None)
+    assert "early_exit" in left_early["flags"]
+    assert attendance.evaluate_day(s, MON, [at(MON, 22, 0), at(tue, 8, 0)], holiday=None, leave=None)["ot_minutes"] == 120
+
+
+def test_punches_belong_to_the_nearest_shift():
+    shifts = {"night": night(), "general": general(), "early": early()}
+    tue, wed = MON + timedelta(days=1), MON + timedelta(days=2)
+
+    def rota(plan: dict):  # day -> shift name; other days: general
+        return attendance.PunchDays(lambda _emp, d: shifts[plan.get(d, "general")])
+
+    nights = rota({MON: "night", tue: "night", wed: "night"})
+    assert nights(1, at(tue, 6, 2)) == MON and nights(1, at(tue, 21, 55)) == tue
+    days = rota({})
+    assert days(1, at(tue, 0, 40)) == MON and days(1, at(tue, 9, 25)) == tue  # stayed late; the next morning
+    doubles = rota({MON: "early", tue: "early"})
+    assert doubles(1, at(MON, 22, 30)) == MON  # stayed for a second shift
+    switch = rota({MON: "night", tue: "general"})
+    assert switch(1, at(tue, 6, 5)) == MON and switch(1, at(tue, 9, 20)) == tue  # from nights to days
+
+
 def test_biometric_import_maps_columns_dedupes_and_processes(client, db, org):
     staff = org["staff"]
     db.add(PayProfile(employee_id=staff.id, biometric_id="77"))

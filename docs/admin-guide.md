@@ -817,7 +817,7 @@ What each rule set holds (defaults effective from 1 April 2024; **check them aga
 
 ### 17.4 Leave policies
 
-**Leave types:** **Attendance & Payroll → Leave → Leave types**, then **Edit** next to a type.
+**Leave types:** **Attendance & Payroll → Leave → Leave types**: **New leave type**, or **Edit** next to a type.
 
 | Field | Meaning |
 |---|---|
@@ -838,7 +838,7 @@ Default types: Casual leave (8 days, yearly), Sick leave (8 days, yearly), Earne
 - Requests that run over the year end must be made separately for each year.
 - Approval: the `leave_request` workflow ([section 5](#5-approval-workflows)).
 
-**Year end:** carried-forward days are not added by themselves. Set them once the year has closed, per person and leave type, with the API ([4.4](#44-calling-the-api), as HR or Admin):
+**Year end:** carried-forward days are not added by themselves. Set them once the year has closed, per person and leave type: **Attendance & Payroll → Leave → Balances**, choose the person and the new year, then **Adjust**. Or with the API ([4.4](#44-calling-the-api), as HR or Admin):
 
 `POST /leave/balances/adjust` with `{"employee_id": 12, "leave_type_id": 3, "year": 2027, "opening": 10}`
 
@@ -850,12 +850,12 @@ Default types: Casual leave (8 days, yearly), Sick leave (8 days, yearly), Earne
 
 **Attendance & Payroll → Roster.** A shift sets the start and end, the grace minutes before a person counts as late, the minutes below which a day counts as half, and the weekly offs. People without an assignment use the default shift.
 
-Punches are grouped by calendar day. A shift that ends after midnight therefore shows as missing punches: correct those days with **Daily → Correct**.
+**Night shifts:** a shift can end after midnight, for example 22:00 to 06:00. Punches belong to a day's shift, not to the calendar day: the 06:02 punch after that night belongs to the night before. Between two shifts the cut-off is two thirds of the way from the end of one shift to the start of the next, because people stay late more often than they come early. So the 00:40 punch of someone on the 09:30 to 18:30 shift who stayed late also belongs to the day before. Lateness, early exit, hours and overtime are counted from the shift's start and end. A correction with **Daily → Correct** can also cross midnight: an out time earlier than the in time means the next morning.
 
 ### 17.6 Attendance devices and ZKTeco
 
 - **Import (no device needed):** CSV or .xlsx with one punch per row. The import screen suggests the column mapping (employee code or device ID; a date-time column, or separate date and time columns) and processes attendance for the imported dates.
-- **Anomalies:** scikit-learn Isolation Forest on each employee's monthly arrival time, its spread, late, absence and missing-punch rates and hours worked. It needs at least 8 employees with 5+ working days.
+- **Anomalies:** scikit-learn Isolation Forest on each employee's monthly arrival time (measured from the start of their shift, so night and day shifts compare fairly), its spread, late, absence and missing-punch rates and hours worked. It needs at least 8 employees with 5+ working days.
 
 **ZKTeco device (optional):**
 

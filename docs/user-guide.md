@@ -551,7 +551,7 @@ If a ZKTeco device is configured, select **Pull from device** instead.
 
 ### 14.2 Roster
 
-1. **New shift:** name, code, start and end, grace minutes, half-day limit and weekly offs. One shift can be the default.
+1. **New shift:** name, code, start and end, grace minutes, half-day limit and weekly offs. One shift can be the default. A night shift can end after midnight (for example 22:00 to 06:00): the morning punch counts for the night before.
 2. **Assign shift:** choose the shift, the start date and the people.
 
 ### 14.3 Process and correct attendance
@@ -561,8 +561,9 @@ If a ZKTeco device is configured, select **Pull from device** instead.
 
 ### 14.4 Leave types and holidays
 
-- **Leave → Leave types:** **Edit** a type: days per year, monthly or yearly accrual, carry forward, paid or unpaid, half days. The [Admin Guide](admin-guide.md#174-leave-policies) explains each setting.
+- **Leave → Leave types:** **New leave type** (for example Paternity leave), or **Edit** a type: days per year, monthly or yearly accrual, carry forward, paid or unpaid, half days. The [Admin Guide](admin-guide.md#174-leave-policies) explains each setting.
 - **Leave → Holidays:** enter a date and name and select **Add**.
+- **Leave → Balances:** choose a person and the year to see each balance. **Adjust** sets the days carried forward from last year (up to the type's carry-forward limit) or a correction, such as 2 or -1 days. Both are recorded in the audit log.
 
 ### 14.5 Run the monthly payroll
 
@@ -667,7 +668,7 @@ Your corrections of the category teach the suggestion for the next time.
 
 **HR**
 
-1. **KPIs by role:** select **Add KPI** and enter the role, KPI, target and weight.
+1. **KPIs by role:** select **Add KPI** and enter the role, KPI, target and weight. **Edit** (the pencil) changes a KPI or makes it inactive; inactive KPIs are left out of new appraisals.
 2. **Cycles:** select **New cycle**, enter the period, the KPI and competency weights, the competencies and the rating bands, and select **Save cycle**.
 3. Select **Launch**: an appraisal is created for everyone. Weights and bands are then fixed.
 4. Follow the progress, **Reopen** a review if needed, and select **Close cycle** at the end.

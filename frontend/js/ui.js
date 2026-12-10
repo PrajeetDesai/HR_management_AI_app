@@ -288,8 +288,15 @@ export function tabs(container, { tabs: items, active, onChange }) {
       if (on_ && focus) t.focus()
       if (on_) showInRow(t)
     }
+    const old = $(`#${base}-${id}-panel`, container)
+    const shown = !old.hidden
     for (const p of $$('[role=tabpanel]', container)) p.hidden = p.id !== `${base}-${id}-panel`
-    const panel = $(`#${base}-${id}-panel`, container)
+    // A fresh panel each time the tab draws itself (as <main> is for each page): the listeners it put on the panel last time
+    // must not run twice. What the tab showed stays on screen until it draws itself again.
+    const panel = old.cloneNode(false)
+    panel.classList.toggle('no-fade', shown) // already on screen: no second fade-in
+    panel.append(...old.childNodes)
+    old.replaceWith(panel)
     if (onChange && !panel.childElementCount) render(panel, skeletonRows(4)) // until the tab draws itself
     onChange?.(id, panel)
   }

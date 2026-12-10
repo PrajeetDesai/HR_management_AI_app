@@ -77,6 +77,28 @@ def test_appraisal_cycle_end_to_end(page):
     expect(card.get_by_text("Strong year.")).to_be_visible()
 
 
+def test_hr_adds_and_edits_a_kpi(page):
+    """6.11 from the screens: add a KPI for a role, then change its target."""
+    name = f"E2E KPI {uuid.uuid4().hex[:6]}"
+    login(page, "hr")
+    page.goto("/#/employee-relations/appraisals")
+    page.get_by_role("tab", name="KPIs by role").click()
+    page.get_by_role("button", name="Add KPI").click()
+    modal = page.get_by_role("dialog")
+    modal.get_by_label("Role").select_option(label="HR Executive")
+    modal.get_by_label("KPI").fill(name)
+    modal.get_by_label("Target").fill("Within 2 days")
+    modal.get_by_role("button", name="Add").click()
+    _toast(page, "KPI added")
+    page.get_by_role("button", name=f"Edit {name}").click()
+    modal = page.get_by_role("dialog")
+    expect(modal).to_have_count(1)
+    modal.get_by_label("Target").fill("Within 1 day")
+    modal.get_by_role("button", name="Save").click()
+    _toast(page, "KPI saved")
+    expect(page.locator("li").filter(has_text=name)).to_contain_text("Target: Within 1 day")
+
+
 def test_grievance_flow(page):
     subject = f"Salary not credited {uuid.uuid4().hex[:4]}"
     login(page, "employee")

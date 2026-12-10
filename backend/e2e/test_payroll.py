@@ -61,6 +61,41 @@ def test_leave_application_and_manager_approval(page):
     expect(row.locator(".badge").filter(has_text="Approved")).to_be_visible()
 
 
+def test_hr_adds_a_leave_type_and_adjusts_a_balance(page):
+    """3.3 from the screens: a new leave type, and a carried-forward balance and correction for one person."""
+    login(page, "hr")
+    page.goto("/#/attendance-payroll/leave?tab=types")
+    page.get_by_role("button", name="New leave type").click()
+    drawer = page.get_by_role("dialog")
+    drawer.get_by_label("Name").fill("Paternity leave")
+    drawer.get_by_label("Code").fill("PTL")
+    drawer.get_by_label("Days per year").fill("5")
+    drawer.get_by_role("button", name="Add leave type").click()
+    _toast(page, "Leave type added")
+    tab = page.get_by_role("tabpanel")  # the visible tab
+    expect(tab.locator("li").filter(has_text="Paternity leave")).to_contain_text("5 days/year")
+    page.get_by_role("button", name="Edit Paternity leave").click()  # after a save, one click still opens one drawer
+    expect(page.get_by_role("dialog")).to_have_count(1)
+    page.keyboard.press("Escape")
+
+    page.get_by_role("tab", name="Balances").click()
+    who = tab.get_by_label("Employee")
+    who.select_option(who.locator("option", has_text="Asha Patel").first.get_attribute("value"))
+    earned = tab.locator("li").filter(has_text="Earned leave")
+    expect(earned).to_contain_text("adjusted 0")
+    earned.get_by_role("button", name="Adjust Earned leave").click()
+    drawer = page.get_by_role("dialog")
+    drawer.get_by_label("Correction (days, + or -)").fill("2")
+    drawer.get_by_role("button", name="Save").click()
+    _toast(page, "Balance saved")
+    expect(earned).to_contain_text("adjusted +2")
+    earned.get_by_role("button", name="Adjust Earned leave").click()
+    drawer = page.get_by_role("dialog")
+    drawer.get_by_label("Carried forward from last year (days)").fill("40")  # over the 30-day limit
+    drawer.get_by_role("button", name="Save").click()
+    expect(drawer.get_by_text("allows carrying forward at most 30 days")).to_be_visible()
+
+
 def test_full_monthly_payroll_run(page):
     login(page, "hr")
     page.goto("/#/attendance-payroll/payroll")

@@ -21,7 +21,7 @@ import random
 import sys
 from datetime import date, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import func, insert, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -622,7 +622,7 @@ def seed_payroll_demo(db: Session) -> None:
     from datetime import datetime, timezone
 
     from app.models import (
-        AttendanceDay, Claim, Holiday, LeaveRequest, LeaveType, OvertimeEntry, PayProfile, PayrollRun, Shift, ShiftAssignment,
+        AttendanceDay, Claim, Holiday, LeaveRequest, LeaveType, OvertimeEntry, PayProfile, PayrollRun, Punch, Shift, ShiftAssignment,
     )
     from app.services import approval_engine as approvals
     from app.services.payroll import leave as leave_svc
@@ -676,7 +676,21 @@ def seed_payroll_demo(db: Session) -> None:
     holidays = {h.day: h.name for h in db.scalars(select(Holiday))}
     shifts = {e.id: (early if e.site and e.site.code == "AMD" else db.scalar(select(Shift).where(Shift.is_default.is_(True)))) for e in emps}
     erratic = emps[7] if len(emps) > 7 else None  # one unusual pattern for the anomaly detector
-    rows, ot = [], []
+
+    # Leave (created below): nobody punches in on a day of approved leave
+    asha = db.get(Employee, emp_user.employee_id)
+    def next_workday(dd):
+        while dd.weekday() >= 5:
+            dd += timedelta(days=1)
+        return dd
+    leave_plan = [(asha, "CL", next_workday(first_month + timedelta(days=40)), 2, "approved", "Personal work", emp_user),
+                  (asha, "SL", next_workday(today + timedelta(days=12)), 1, "pending", "Doctor's appointment", emp_user),
+                  *((e, ["CL", "SL", "EL", "LOP", "CL", "EL"][k], next_workday(first_month + timedelta(days=8 + k * 9)), 1 + k % 3, "approved",
+                     "Personal work", None) for k, e in enumerate(emps[10:16]))]
+    on_leave = {(e.id, s + timedelta(days=i)) for e, _, s, n, status, _, _ in leave_plan if status == "approved" for i in range(n)}
+
+    # Attendance from device punches (kept, so processing the attendance again gives the same days)
+    rows, ot, punch_rows = [], [], []
     d = start
     while d <= end:
         for e in emps:
@@ -695,6 +709,9 @@ def seed_payroll_demo(db: Session) -> None:
                     t_in = datetime.combine(d, sh.start_time) + timedelta(minutes=late)
                     stay = 9 * 60 + rng.randint(-20, 40) + (rng.choice([0, 0, 0, 0, 0, 0, 0, 0, 90, 120]) if not bad else 0)
                     punches = [t_in] if rng.random() < (0.08 if bad else 0.01) else [t_in, t_in + timedelta(minutes=stay)]
+            if (e.id, d) in on_leave:
+                punches = []
+            punch_rows += [{"employee_id": e.id, "punched_at": p, "source": "device"} for p in punches]
             r = evaluate_day(sh, d, punches, holiday=holidays.get(d), leave=None)
             if r["ot_minutes"] >= 60 and d >= end - timedelta(days=40):
                 ot.append(OvertimeEntry(employee_id=e.id, day=d, minutes=r["ot_minutes"], reason="Month-end closing",
@@ -706,11 +723,11 @@ def seed_payroll_demo(db: Session) -> None:
         d += timedelta(days=1)
     db.add_all(rows)
     db.add_all(ot)
+    db.execute(insert(Punch), punch_rows)
     db.flush()
 
     # Leave: approved through the workflow for the demo employee; others approved directly
     types = {t.code: t for t in db.scalars(select(LeaveType))}
-    asha = db.get(Employee, emp_user.employee_id)
     def leave(e, code, s, days, status="approved", reason="Personal work", user=None):
         lt = types[code]
         end_d = s + timedelta(days=days - 1)
@@ -730,14 +747,8 @@ def seed_payroll_demo(db: Session) -> None:
                 approvals.approve(db, ar.id, mgr_user, "Approved - enjoy!")
         elif status == "approved":
             leave_svc.mark_approved(db, req)
-    def next_workday(dd):
-        while dd.weekday() >= 5:
-            dd += timedelta(days=1)
-        return dd
-    leave(asha, "CL", next_workday(first_month + timedelta(days=40)), 2, user=emp_user)
-    leave(asha, "SL", next_workday(today + timedelta(days=12)), 1, status="pending", reason="Doctor's appointment", user=emp_user)
-    for k, e in enumerate(emps[10:16]):
-        leave(e, ["CL", "SL", "EL", "LOP", "CL", "EL"][k], next_workday(first_month + timedelta(days=8 + k * 9)), 1 + k % 3)
+    for e, code, s, n, status, reason, who in leave_plan:
+        leave(e, code, s, n, status=status, reason=reason, user=who)
     db.flush()
 
     # Claims

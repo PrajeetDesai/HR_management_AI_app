@@ -96,7 +96,7 @@ Scores and suggestions never decide on their own (task 8.5).
 | 3.1 | Attendance monitoring | AI | 90% | Builds daily attendance from punches; flags late, absent and missing punches and unusual patterns (Isolation Forest). |
 | 3.2 | Biometric management | AI | 90% | Imports punch files from biometric devices, or pulls the punches from ZKTeco devices. |
 | 3.3 | Leave management | AI | 90% | Leave types, accrual, balances and holidays; leave requests go through the approval chain. |
-| 3.4 | Roster handling | Manual | – | Shifts and shift assignments. |
+| 3.4 | Roster handling | Manual | – | Shifts, including night shifts that end after midnight, and shift assignments. |
 | 3.5 | Payslip generation | AI | 90% | Calculates the monthly payroll (salary, overtime, claims, PF, ESIC, PT) and makes payslip PDFs. |
 | 3.6 | Reimbursement processing | AI | 80% | Claims with bill reading and policy checks; approved claims are paid with the salary. |
 | 3.7 | Overtime validation | Manual | – | Overtime found in the attendance waits for the manager's approval. |
@@ -421,10 +421,11 @@ Install the test tools once (see [Install dependencies](#install-dependencies)).
 
 | Command (in `backend`) | What it runs |
 |---|---|
-| `.\.venv\Scripts\python.exe -m pytest` | All API tests, on a throw-away database (384 tests) |
+| `.\.venv\Scripts\python.exe -m pytest` | All API tests, on a throw-away database (457 tests) |
+| `.\.venv\Scripts\python.exe -m pytest tests/test_workload.py` | The 71 tasks of the HR workload study, one test each, on the demo data |
 | `.\.venv\Scripts\python.exe -m pytest --cov=app --cov-report=term` | The same with coverage (about 93%) |
 | `.\.venv\Scripts\python.exe -m pytest tests/test_payroll.py -k gratuity` | One file or one subject |
-| `.\.venv\Scripts\python.exe -m pytest e2e` | All browser tests: starts the app on a fresh database (67 tests, about 10 minutes) |
+| `.\.venv\Scripts\python.exe -m pytest e2e` | All browser tests: starts the app on a fresh database (69 tests, about 10 minutes) |
 | `$env:E2E_BROWSER="firefox"; .\.venv\Scripts\python.exe -m pytest e2e` | The same in Firefox (`python -m playwright install firefox` first) |
 | `.\.venv\Scripts\python.exe -m pytest e2e/test_full_flow.py` | Hire → onboard → attendance → payroll → appraisal → exit → analytics |
 | `.\.venv\Scripts\python.exe -m pytest e2e/test_roles.py` | What each role may see and do, on 42 pages at 390, 768 and 1366 px |
