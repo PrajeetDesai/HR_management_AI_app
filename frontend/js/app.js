@@ -17,7 +17,6 @@ import { employeeDetailPage, employeesPage } from './pages/employees.js'
 import { approvalsPage } from './pages/approvals.js'
 import { notificationsPage } from './pages/notifications.js'
 import { privacyPage, settingsPage } from './pages/settings.js'
-import { designSystemPage } from './pages/design-system.js'
 import { jobsPage } from './pages/recruitment/jobs.js'
 import { jobDetailPage } from './pages/recruitment/job-detail.js'
 import { candidatesPage } from './pages/recruitment/candidates.js'
@@ -118,7 +117,6 @@ addRoute({ path: '/analytics/turnaround', page: turnaroundPage, module: AN, titl
 addRoute({ path: '/analytics/models', page: modelsPage, module: AN, action: 'update', title: 'Models' })
 addRoute({ path: '/settings', page: settingsPage, title: 'Settings' })
 addRoute({ path: '/privacy', page: privacyPage, module: 'privacy', action: 'approve', title: 'Privacy requests' })
-addRoute({ path: '/design-system', page: designSystemPage, roles: ['admin'], title: 'Design system' })
 
 const app = $('#app')
 let shellMounted = false

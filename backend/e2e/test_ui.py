@@ -78,7 +78,7 @@ def test_employee_sees_only_own_record(page):
     expect(page.get_by_text("Showing 1–1 of 1")).to_be_visible()
     expect(page.get_by_role("button", name="Add employee")).to_have_count(0)
     expect(page.get_by_role("link", name="Recruitment")).to_have_count(0)
-    page.goto("/#/design-system")
+    page.goto("/#/privacy")  # HR only
     expect(page.get_by_text("Access denied")).to_be_visible()
 
 
@@ -193,7 +193,7 @@ def test_all_pages_render(page):
     for path, heading in [("/", "Good"), ("/employees", "Employees"), ("/approvals", "Approvals"), ("/notifications", "Notifications"),
                           ("/recruitment", "Jobs"), ("/onboarding", "Onboarding"), ("/attendance-payroll", "Attendance"),
                           ("/workforce-planning", "Workforce planning"), ("/employee-relations", "Engagement surveys"), ("/strategic", "Strategic"), ("/compliance-exit", "Compliance"),
-                          ("/analytics", "Analytics"), ("/settings", "Settings"), ("/privacy", "Privacy"), ("/design-system", "Design system")]:
+                          ("/analytics", "Analytics"), ("/settings", "Settings"), ("/privacy", "Privacy")]:
         page.goto(f"/#{path}")
         expect(page.locator("main h1").first).to_contain_text(heading)
     page.goto("/#/does-not-exist")
@@ -232,7 +232,7 @@ BARE_TEXT = r"""() => {
 @pytest.mark.parametrize("role, paths", [
     ("admin", ["/", "/employees", "/approvals", "/recruitment", "/recruitment/jobs/1", "/recruitment/pipeline", "/recruitment/vendors", "/onboarding/1",
                "/attendance-payroll", "/attendance-payroll/payslips", "/attendance-payroll/payroll/1", "/compliance-exit/exits", "/compliance-exit/exits/1",
-               "/workforce-planning/skills", "/employee-relations", "/analytics/models", "/analytics/costs", "/settings", "/design-system", "/does-not-exist"]),
+               "/workforce-planning/skills", "/employee-relations", "/analytics/models", "/analytics/costs", "/settings", "/does-not-exist"]),
     ("employee", ["/analytics", "/attendance-payroll"]),
 ])
 def test_text_never_sits_on_the_bare_background_photo(page, role, paths):
@@ -243,8 +243,7 @@ def test_text_never_sits_on_the_bare_background_photo(page, role, paths):
     for path in paths:
         page.goto(f"/#{path}")
         expect(page.locator("main h1, main .empty-title").first).to_be_visible()
-        # loaded (the design-system page shows loading placeholders on purpose)
-        loading = "main :is(.skeleton, .is-loading, [aria-busy='true']):not(.ds-sheet *)"
+        loading = "main :is(.skeleton, .is-loading, [aria-busy='true'])"  # loaded
         expect(page.locator(loading), f"{path} is still loading").to_have_count(0, timeout=20_000)
         assert page.evaluate(BARE_TEXT) == [], path
 

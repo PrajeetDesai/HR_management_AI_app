@@ -295,7 +295,4 @@ body::before { content: ""; position: fixed; inset: calc(var(--wallpaper-blur) *
 .back-link:hover { background: var(--color-surface); }
 main > .empty, .tab-panel > .empty, .full-center > .empty { padding-inline: var(--space-8);
   background: var(--panel); border: 1px solid var(--color-border); border-radius: var(--radius-xl); box-shadow: var(--shadow-card); }
-.ds-sheet { padding: var(--space-6); border: 1px solid var(--glass-border); border-radius: var(--radius-xl);
-  background: color-mix(in srgb, var(--color-bg) 80%, transparent); } /* the design-system showcase: many loose examples */
-@media (max-width: 639px) { .ds-sheet { padding: var(--space-4); } }
 .kanban-col { background: color-mix(in srgb, var(--color-surface-2) 72%, transparent); }

@@ -32,7 +32,6 @@ export const NAV = [
   { title: 'Administration', items: [
     { to: '/settings', label: 'Settings', icon: 'settings' },
     { to: '/privacy', label: 'Privacy (DPDP)', icon: 'shield-check', module: 'privacy', action: 'approve' },
-    { to: '/design-system', label: 'Design System', icon: 'palette', roles: ['admin'] },
   ] },
 ]
 

@@ -19,7 +19,7 @@ WIDTHS = {390: 844, 768: 1024, 1366: 900}
 MENU = {
     "Dashboard": ALL, "Employees": ALL, "Approvals": ALL, "Notifications": ALL, "Recruitment": STAFF, "Onboarding": STAFF, "Attendance & Payroll": ALL,
     "Workforce Planning": STAFF, "Employee Relations": ALL, "Strategic": STAFF, "Compliance & Exit": HR, "Exit": {"manager", "employee"}, "Analytics": STAFF,
-    "Settings": ALL, "Privacy (DPDP)": HR, "Design System": {"admin"},
+    "Settings": ALL, "Privacy (DPDP)": HR,
 }
 
 # page: (heading, who may open it, {tab or button on it: who has it})
@@ -66,7 +66,6 @@ PAGES = {
     "/settings": ("Settings", ALL, {"Appearance": ALL, "Security": ALL, "Users": HR, "Audit log": HR, "Employee codes": HR, "Exit policy": HR, "Analytics": HR,
                                     "Roles & permissions": {"admin"}}),
     "/privacy": ("Privacy requests", HR, {}),
-    "/design-system": ("Design system", {"admin"}, {}),
 }
 
 
@@ -86,8 +85,7 @@ def _open(page, path: str) -> None:
         page.goto(f"/#{path}")
         page.wait_for_function("() => document.querySelector('#main').before !== true")  # every page has its own <main>
     expect(page.locator("main h1, main .empty-state, main .empty").first).to_be_visible()
-    if path != "/design-system":  # shows loading states as samples
-        expect(page.locator("main .skeleton, main .is-loading, main [aria-busy=true]")).to_have_count(0)
+    expect(page.locator("main .skeleton, main .is-loading, main [aria-busy=true]")).to_have_count(0)
 
 
 def _too_wide(page) -> int:
