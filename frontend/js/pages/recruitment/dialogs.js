@@ -261,10 +261,10 @@ export function emailComposer({ application, kind = 'status_update', onDone }) {
   let aiDrafted = false
   const m = openModal({
     title: `Email ${name}`, size: 'lg',
-    description: 'Draft with AI (or a template), review and edit, then send. Nothing is sent until you click Send.',
+    description: 'Start from the template or draft with AI, review and edit, then send. Nothing is sent until you click Send.',
     body: html`<form class="stack" novalidate data-mail-form>
       <div class="inline-form">${field({ label: 'Type of email', name: 'kind', type: 'select', value: kind, options: EMAIL_KINDS })}
-        ${btn('Draft email', { variant: 'outline', icon: 'sparkles', attrs: 'data-draft' })}</div>
+        ${btn('Draft with AI', { variant: 'outline', icon: 'sparkles', attrs: 'data-draft' })}</div>
       <p class="muted text-xs" data-source aria-live="polite"></p>
       ${field({ label: 'Subject', name: 'subject', required: true, attrs: 'maxlength="200"' })}
       ${field({ label: 'Message', name: 'body', type: 'textarea', required: true, attrs: 'rows="12"' })}
@@ -272,16 +272,25 @@ export function emailComposer({ application, kind = 'status_update', onDone }) {
     footer: html`${btn('Cancel', { variant: 'outline', attrs: 'data-close' })}${btn('Send email', { icon: 'send', attrs: 'data-send' })}`,
   })
   const form = $('[data-mail-form]', m.body)
-  const draft = (button) => withBusy(button, async () => {
+  // Opening the dialog (or changing the type) fills in the template at once; the AI writes only when asked,
+  // because a local AI model can take a few minutes.
+  const source = $('[data-source]', form)
+  const draft = (button, ai) => withBusy(button, async () => {
+    render($('[data-error]', form), '')
+    if (ai) render(source, html`${ico('sparkles')} Writing with AI - this can take a few minutes.`)
     try {
-      const d = await api.post(`${R}/applications/${application.id}/draft-email`, { kind: form.elements.kind.value })
+      const d = await api.post(`${R}/applications/${application.id}/draft-email`, { kind: form.elements.kind.value, use_ai: ai })
       form.elements.subject.value = d.subject
       form.elements.body.value = d.body
       aiDrafted = d.source === 'ai'
-      render($('[data-source]', form), html`${ico(aiDrafted ? 'sparkles' : 'file-text')} ${aiDrafted ? 'AI draft' : 'Template draft (AI is off or unavailable)'} - please review before sending.`)
-    } catch (err) { render($('[data-error]', form), alertBox('error', 'Could not draft the email', err.message)) }
+      render(source, html`${ico(aiDrafted ? 'sparkles' : 'file-text')} ${aiDrafted ? 'AI draft' : ai ? 'Template draft (AI is off or unavailable)' : 'Template draft'} - please review before sending.`)
+    } catch (err) {
+      render(source, '')
+      render($('[data-error]', form), alertBox('error', 'Could not draft the email', err.message))
+    }
   })
-  $('[data-draft]', form).addEventListener('click', (e) => draft(e.currentTarget))
+  $('[data-draft]', form).addEventListener('click', (e) => draft(e.currentTarget, true))
+  form.elements.kind.addEventListener('change', () => draft($('[data-draft]', form), false))
   const send = () => withBusy($('[data-send]', m.el), async () => {
     const v = formData(form)
     const errors = {}
@@ -297,7 +306,7 @@ export function emailComposer({ application, kind = 'status_update', onDone }) {
   })
   $('[data-send]', m.el).addEventListener('click', send)
   form.addEventListener('submit', (e) => { e.preventDefault(); send() })
-  draft($('[data-draft]', form))
+  draft($('[data-draft]', form), false)
 }
 
 // ===========================================================================

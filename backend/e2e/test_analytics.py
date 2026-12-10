@@ -15,7 +15,7 @@ from pathlib import Path
 from openpyxl import load_workbook
 from playwright.sync_api import expect
 
-from e2e.conftest import login, logout
+from e2e.conftest import css_rgb, login, logout
 
 AN = "/#/analytics"
 SCREENS = [(AN, "Analytics"), (f"{AN}/attrition", "Attrition risk"), (f"{AN}/forecast", "Forecast"), (f"{AN}/utilization", "Utilization"),
@@ -237,9 +237,9 @@ def test_every_screen_in_dark_mode(page):
         _open(page, path, heading)
         assert page.evaluate("document.documentElement.dataset.theme") == "dark"
         background = page.evaluate("getComputedStyle(document.querySelector('#main .card')).backgroundColor")
-        assert background == "rgb(15, 29, 23)", (path, background)  # --color-surface in dark mode
+        assert css_rgb(background) == (14, 22, 38), (path, background)  # --color-surface in dark mode (#0e1626)
         tick = page.evaluate("Object.values(window.Chart.instances).map((c) => c.options.plugins.legend.labels.color)")
-        assert all(c == "#9ab3a7" for c in tick), (path, tick)  # chart text follows the theme
+        assert all(c == "#9cabc6" for c in tick), (path, tick)  # chart text follows the theme
     page.get_by_role("button", name=re.compile("Change theme")).click()
     page.get_by_role("menuitem", name="System").click()
     assert errors == []

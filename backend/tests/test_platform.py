@@ -133,6 +133,22 @@ def test_llm_wrapper_dispatches_to_provider(monkeypatch):
 
     monkeypatch.setattr(llm, "_ollama", lambda prompt, system, max_tokens: f"echo:{prompt}")
     assert llm.generate_text("hi", provider="ollama") == "echo:hi"
+    monkeypatch.undo()
+
+    import httpx
+
+    from app.core.config import settings
+
+    sent = {}  # Ollama is asked to keep the model loaded, and given the configured time
+
+    def fake_post(url, json, timeout):
+        sent.update(url=url, json=json, timeout=timeout)
+        return httpx.Response(200, json={"message": {"content": " drafted "}}, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(httpx, "post", fake_post)
+    assert llm.generate_text("hi", provider="ollama", max_tokens=50) == "drafted"
+    assert sent["url"].endswith("/api/chat") and sent["json"]["keep_alive"] == settings.ollama_keep_alive
+    assert sent["json"]["options"] == {"num_predict": 50} and sent["timeout"] == settings.llm_timeout_seconds
 
     def broken(*a):
         raise ConnectionError("network down: internal host 10.0.0.5")

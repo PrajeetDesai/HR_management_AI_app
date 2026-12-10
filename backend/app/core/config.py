@@ -109,6 +109,8 @@ class Settings(BaseSettings):
     anthropic_effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "llama3.1"
+    # How long Ollama keeps the model in memory after a request. Loading it again takes 30-60 s on a slow CPU.
+    ollama_keep_alive: str = "30m"
 
     # ---- Recruitment ---------------------------------------------------
     company_name: str = "HRMS Demo Pvt Ltd"  # shown on offer letters and emails

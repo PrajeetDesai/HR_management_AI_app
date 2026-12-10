@@ -90,7 +90,7 @@ def draft_email(application_id: int, body: EmailDraftRequest, db: DB, user: User
         if kind == "interview_invite":
             raise AppError("Schedule an interview first - the invite is sent from the scheduling form.", code="no_interview")
         kind = "general_reminder"
-    subject, text, source = texts.draft_email(kind, values)
+    subject, text, source = texts.draft_email(kind, values, use_ai=body.use_ai)
     return EmailDraftOut(subject=subject, body=text, source=source)
 
 

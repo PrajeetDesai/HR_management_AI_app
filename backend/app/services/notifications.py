@@ -136,10 +136,10 @@ def render_email_html(title: str, body: str, link: str | None) -> str:
     button = ""
     if link:
         url = escape(app_url(link))
-        button = (f'<p><a href="{url}" style="background:#047857;color:#fff;padding:10px 18px;'
+        button = (f'<p><a href="{url}" style="background:#1d4ed8;color:#fff;padding:10px 18px;'
                   f'border-radius:8px;text-decoration:none;display:inline-block">Open {escape(settings.app_name)}</a></p>')
     return (f'<div style="font-family:Segoe UI,Arial,sans-serif;max-width:560px;margin:auto;color:#0f2a21">'
-            f'<h2 style="color:#047857">{escape(title)}</h2><p>{escape(body)}</p>{button}'
+            f'<h2 style="color:#1d4ed8">{escape(title)}</h2><p>{escape(body)}</p>{button}'
             f'<p style="color:#4b6157;font-size:12px">{escape(settings.app_name)}</p></div>')
 
 

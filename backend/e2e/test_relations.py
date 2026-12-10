@@ -13,7 +13,7 @@ from datetime import date
 
 from playwright.sync_api import expect
 
-from e2e.conftest import login, logout
+from e2e.conftest import css_rgb, login, logout
 
 SCREENS = [("/#/workforce-planning", "Workforce planning"), ("/#/workforce-planning/skills", "Skills & gaps"),
            ("/#/workforce-planning/movements", "Movements & bench"), ("/#/workforce-planning/training", "Training"),
@@ -146,7 +146,7 @@ def test_new_screens_in_dark_mode(page):
     page.goto("/#/workforce-planning/skills")
     expect(page.locator(".heatmap")).to_be_visible()
     bg = page.evaluate("getComputedStyle(document.querySelector('.card')).backgroundColor")
-    assert sum(int(x) for x in re.findall(r"\d+", bg)[:3]) < 200, bg
+    assert sum(css_rgb(bg)) < 200, bg
 
 
 def test_new_screens_fit_phone_width(mobile_page):

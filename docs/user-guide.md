@@ -334,7 +334,7 @@ Erasing cannot be undone. The [Admin Guide](admin-guide.md#7-privacy-and-dpdp-ac
 1. Go to **Recruitment → Jobs** and select **New requisition**.
 2. Enter the role title, department, hiring manager, location, openings, experience range and annual budget.
 3. Add **must-have skills** and **preferred skills**: type a skill and press **Enter** (or a comma). Must-have skills drive the candidate scores.
-4. Select **Draft job description**. The draft comes from the AI service if your company has one, and from a built-in template otherwise. **Read and edit it.** You can first add notes for the draft, for example "travel to sites twice a month".
+4. Select **Draft job description**. The draft comes from the AI service if your company has one, and from a built-in template otherwise. With an AI that runs on your own computer this can take a few minutes. **Read and edit it.** You can first add notes for the draft, for example "travel to sites twice a month".
 5. Select **Create requisition**. It is saved as a **Draft**.
 6. On the job page, select **Submit for approval**. The approvers (by default HR, then an Admin) are notified. The job opens for candidates when it is approved.
 
@@ -411,8 +411,9 @@ You can withdraw an offer until the candidate responds.
 ### 11.9 Email candidates (HR)
 
 1. On the candidate's **Emails** tab, select **Write email**.
-2. Choose the type: status update, interview reminder, reminder (documents or a reply) or rejection. A draft appears.
-3. **Edit the subject and message**, then select **Send email**.
+2. Choose the type: status update, interview reminder, reminder (documents or a reply) or rejection. The template for it appears at once.
+3. To have the AI write it instead, select **Draft with AI**. On a computer that runs the AI itself this can take a few minutes.
+4. **Edit the subject and message**, then select **Send email**.
 
 Nothing is sent until you select **Send email**. Every email is listed with who sent it and whether it began as an AI draft. AI drafts never include the candidate's name, email or phone: these are filled in afterwards.
 

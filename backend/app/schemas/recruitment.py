@@ -380,6 +380,7 @@ class StageMove(BaseModel):
 class EmailDraftRequest(BaseModel):
     kind: Literal["status_update", "reminder", "general_reminder", "rejection", "interview_invite"]
     interview_id: int | None = None
+    use_ai: bool = True  # False: the template straight away (a local AI model can take minutes)
 
 
 class EmailDraftOut(BaseModel):

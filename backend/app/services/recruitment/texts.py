@@ -154,18 +154,41 @@ EMAIL_SYSTEM = ("You write short, warm, professional recruitment emails for an I
                 "dates, salaries or other facts. Return the subject on the first line as 'Subject: ...', then a blank line, then the body.")
 
 
-def draft_email(kind: str, values: dict) -> tuple[str, str, str]:
-    """Return (subject, body, source) with placeholders filled from `values`."""
+GREETING = re.compile(r"\A\s*(dear|hi|hello)\b[^\n]*\n+", re.I)
+# A short closing line ("Kind regards,"), not a sentence that happens to start with the same words
+SIGN_OFF = re.compile(r"^[ \t]*(best regards|kind regards|warm regards|with regards|regards|sincerely|best wishes|thanks and regards|"
+                      r"thanks|thank you|cheers)\b[^\n]{0,12}$", re.I | re.M)
+
+
+def _own_greeting_and_sign_off(body: str) -> str:
+    """The greeting and sign-off are ours, with the real names: a small model sometimes makes up names there."""
+    body = GREETING.sub("", body.strip(), count=1)
+    found = list(SIGN_OFF.finditer(body))
+    m = found[-1] if found else None  # the last one: everything after it is the model's signature
+    closing = m.group(1)[0].upper() + m.group(1)[1:].lower() if m else "Best regards"
+    if m:
+        body = body[:m.start()]
+    return f"Dear {{candidate_first_name}},\n\n{body.strip()}\n\n{closing},\n{{sender_name}}\n{{company}}"
+
+
+def draft_email(kind: str, values: dict, *, use_ai: bool = True) -> tuple[str, str, str]:
+    """Return (subject, body, source) with placeholders filled from `values`. use_ai=False: the template, at once."""
     if kind not in TEMPLATES:
         kind = "status_update"
     # Only non-personal facts go into the prompt.
     purpose = fill(EMAIL_KINDS[kind], {k: v for k, v in values.items() if k not in ("candidate_first_name", "candidate_name")})
     prompt = (f"Write {purpose}.\nRole: {values.get('job_title')}\nCompany: {{company}}\n"
-              "Greet with 'Dear {candidate_first_name},' and sign off with '{sender_name}' and '{company}'. Under 140 words.")
-    out = _try_llm(prompt, EMAIL_SYSTEM, max_tokens=600)
+              "Greet with 'Dear {candidate_first_name},' and sign off with '{sender_name}' and '{company}'. "
+              "Use no other placeholders, and do not mention dates, times or places that are not given above. Under 140 words.")
+    out = _try_llm(prompt, EMAIL_SYSTEM, max_tokens=600) if use_ai else None
     if out:
         m = re.match(r"\s*subject\s*:\s*(.+?)\s*\n+(.*)", out, re.I | re.S)
         if m:
-            return fill(m.group(1).strip(), values), fill(m.group(2).strip(), values), "ai"
+            subject = re.sub(r"^\s*(re|fwd?)\s*:\s*", "", m.group(1).strip(), flags=re.I)
+            subject, body = fill(subject, values), fill(_own_greeting_and_sign_off(m.group(2)), values)
+            if not re.search(r"\{[a-z_]+\}", subject + body):
+                return subject, body, "ai"
+            # A small local model sometimes adds gaps of its own ({date}, {location}): nobody could fill them in
+            logger.info("AI draft has placeholders we cannot fill, using the template")
     subject, body = TEMPLATES[kind]
     return fill(subject, values), fill(body, values), "template"

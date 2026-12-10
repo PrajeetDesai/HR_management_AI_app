@@ -405,7 +405,11 @@ Optional. Set `LLM_PROVIDER` to one of:
 | `ollama` | `OLLAMA_BASE_URL`, `OLLAMA_MODEL` (runs locally, so no data leaves your network) |
 | `disabled` | The default: built-in templates are used |
 
-`LLM_TIMEOUT_SECONDS` (120) limits how long a draft may take. Developers use `from app.services.llm import generate_text`. Users with `ai: create` can call `POST /api/v1/ai/generate`.
+`LLM_TIMEOUT_SECONDS` (120) limits how long a draft may take. If it takes longer, the template is used instead.
+
+**A local model on a computer without a graphics card.** Ollama then runs on the processor, and a 3-billion-parameter model such as `llama3.2:3b` writes about 2 words a second on an older CPU: about 3-4 minutes for a job description and 2 minutes for an email. Set `LLM_TIMEOUT_SECONDS=600` so drafts are not cut off, and keep `OLLAMA_KEEP_ALIVE` (default `30m`) so the model stays in memory between drafts; loading it again takes 30-60 seconds. The email window opens with the template at once and asks the AI only when you select **Draft with AI**. If the model adds a gap of its own, such as `{date}`, the complete template is used instead. A cloud provider (`claude` or `openai`) answers in seconds.
+
+Developers use `from app.services.llm import generate_text`. Users with `ai: create` can call `POST /api/v1/ai/generate`.
 
 The Claude provider enables server-side refusal fallbacks (`fallbacks: "default"`), so a declined request is retried on a fallback model in the same call.
 

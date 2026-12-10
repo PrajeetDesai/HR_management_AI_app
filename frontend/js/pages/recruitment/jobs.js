@@ -111,6 +111,7 @@ export async function jobForm(job, done) {
     const v = formData(form)
     if (!v.title) return setFieldErrors(form, { title: 'Enter the role title first' })
     if (form.elements.description.value.trim() && !(await confirmDialog({ title: 'Replace the description?', description: 'The current job description will be replaced by a new draft.', confirmLabel: 'Replace' }))) return
+    $('[data-jd-source]', form).textContent = 'Writing the description - with AI this can take a few minutes.'
     try {
       const dept = depts.find((x) => String(x.id) === v.department_id)
       const draft = await api.post(`${R}/jd/generate`, {
@@ -122,7 +123,10 @@ export async function jobForm(job, done) {
       $('[data-jd-source]', form).textContent = draft.source === 'ai'
         ? 'AI draft - review it carefully and edit before saving.' : 'Template draft (AI is off or unavailable) - edit it to fit the role.'
       form.elements.description.focus()
-    } catch (err) { toast.error('Could not draft the description', err.message) }
+    } catch (err) {
+      $('[data-jd-source]', form).textContent = ''
+      toast.error('Could not draft the description', err.message)
+    }
   }))
 
   form.addEventListener('submit', async (e) => {

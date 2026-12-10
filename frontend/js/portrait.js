@@ -3,7 +3,7 @@
  * portrait(name) always draws the same picture for the same name: a line drawing on a coloured
  * background, so it suggests a person without guessing anyone's skin tone or looks.
  */
-const INK = '#163028'
+const INK = '#14213d'
 const SETS = [ // [background, clothes]
   ['#c9f2df', '#0a9466'], ['#d4e6ff', '#257de0'], ['#ffe6bf', '#c27c00'],
   ['#ffd9e7', '#d63d7d'], ['#e4ddff', '#6a4ce2'], ['#cdf3f7', '#0e8fa3'],
@@ -65,15 +65,15 @@ export function heroArt(names = ['Aarav Shah', 'Meera Iyer', 'Kabir Rao', 'Diya 
       <svg width="52" height="52" viewBox="0 0 64 64"><g clip-path="url(#hero-clip)">${portraitShapes(n)}</g></svg></g>`).join('')
   return `<svg viewBox="0 0 330 180" focusable="false" aria-hidden="true">
     <defs><clipPath id="hero-clip"><circle cx="32" cy="32" r="32"/></clipPath>
-      <linearGradient id="hero-bar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a7f3d0"/><stop offset="1" stop-color="#34d399" stop-opacity=".55"/></linearGradient></defs>
+      <linearGradient id="hero-bar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfdbfe"/><stop offset="1" stop-color="#60a5fa" stop-opacity=".55"/></linearGradient></defs>
     <rect x="118" y="10" width="196" height="128" rx="18" fill="#fff" fill-opacity=".12" stroke="#fff" stroke-opacity=".3"/>
     <rect x="136" y="28" width="64" height="8" rx="4" fill="#fff" fill-opacity=".6"/>
     <rect x="136" y="42" width="38" height="6" rx="3" fill="#fff" fill-opacity=".3"/>
-    <circle cx="290" cy="34" r="9" fill="none" stroke="#a7f3d0" stroke-width="4" stroke-dasharray="40 57" transform="rotate(-90 290 34)"/>
+    <circle cx="290" cy="34" r="9" fill="none" stroke="#bfdbfe" stroke-width="4" stroke-dasharray="40 57" transform="rotate(-90 290 34)"/>
     ${bars.map((b, i) => `<rect x="${138 + i * 21}" y="${124 - b}" width="13" height="${b}" rx="4" fill="${i === bars.length - 1 ? '#fff' : 'url(#hero-bar)'}"/>`).join('')}
     <polyline points="${bars.map((b, i) => `${144.5 + i * 21},${116 - b}`).join(' ')}" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" stroke-opacity=".9"/>
     ${people}
-    <g transform="translate(286 128)"><circle r="17" fill="#34d399" stroke="#fff" stroke-width="3"/><path d="m-7 0 5 5 9-10" fill="none" stroke="#052e21" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g transform="translate(286 128)"><circle r="17" fill="#60a5fa" stroke="#fff" stroke-width="3"/><path d="m-7 0 5 5 9-10" fill="none" stroke="#0b1a33" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
     <g fill="#fff"><path d="M60 26l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z" opacity=".75"/><path d="M96 66l2 4.5 4.5 2-4.5 2-2 4.5-2-4.5-4.5-2 4.5-2Z" opacity=".55"/>
       <path d="M24 70l1.6 3.4 3.4 1.6-3.4 1.6L24 80l-1.6-3.4-3.4-1.6 3.4-1.6Z" opacity=".5"/></g>
   </svg>`

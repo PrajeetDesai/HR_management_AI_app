@@ -138,7 +138,7 @@ def _ollama(prompt: str, system: str | None, max_tokens: int) -> str:
     resp = httpx.post(
         f"{settings.ollama_base_url.rstrip('/')}/api/chat",
         json={"model": settings.ollama_model, "messages": messages, "stream": False,
-              "options": {"num_predict": max_tokens}},
+              "options": {"num_predict": max_tokens}, "keep_alive": settings.ollama_keep_alive},
         timeout=settings.llm_timeout_seconds,
     )
     resp.raise_for_status()

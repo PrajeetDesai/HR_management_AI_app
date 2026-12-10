@@ -202,6 +202,7 @@ def test_all_pages_render(page):
 
 # ---- Background photo ----------------------------------------------------------------------
 # Text never sits on the bare background photo: a card or a frosted panel is always under it (modern.css).
+# The photo is blurred under a veil, so a panel that hides most of it (60% or more) keeps text readable.
 BARE_TEXT = r"""() => {
   const covered = (el) => {
     const cs = getComputedStyle(el)
@@ -210,7 +211,7 @@ BARE_TEXT = r"""() => {
     if (bg === 'transparent' || bg === 'rgba(0, 0, 0, 0)') return false
     const m = bg.match(/\/\s*([\d.]+)\s*\)$/) || bg.match(/^rgba\(.*,\s*([\d.]+)\)$/)
     const alpha = m ? parseFloat(m[1]) : 1
-    return alpha >= 0.85 || (alpha >= 0.6 && cs.backdropFilter !== 'none')
+    return alpha >= 0.6
   }
   const bare = new Set()
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)

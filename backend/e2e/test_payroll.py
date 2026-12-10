@@ -13,7 +13,7 @@ from datetime import date, timedelta
 
 from playwright.sync_api import expect
 
-from e2e.conftest import login, logout
+from e2e.conftest import css_rgb, login, logout
 
 
 def _toast(page, text):
@@ -172,7 +172,7 @@ def test_screens_in_dark_mode(page):
     page.get_by_role("tab", name="My calendar").click()
     expect(page.locator(".mcal")).to_be_visible()
     bg = page.evaluate("getComputedStyle(document.querySelector('.card')).backgroundColor")
-    assert sum(int(x) for x in re.findall(r"\d+", bg)[:3]) < 200, bg
+    assert sum(css_rgb(bg)) < 200, bg
 
 
 def test_screens_fit_phone_width(mobile_page):

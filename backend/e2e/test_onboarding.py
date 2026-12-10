@@ -13,7 +13,7 @@ import pytest
 from playwright.sync_api import expect
 
 from app.services.onboarding.verification import verhoeff_check_digit
-from e2e.conftest import login
+from e2e.conftest import css_rgb, login
 from e2e.flows import complete_onboarding, joiner_papers, toast
 
 BASE = "34512378901"
@@ -76,8 +76,7 @@ def test_onboarding_screens_in_dark_mode(page):
     expect(page.get_by_role("heading", name="Arjun Menon", exact=True)).to_be_visible()
     expect(page.locator("html")).to_have_attribute("data-theme", "dark")
     bg = page.evaluate("getComputedStyle(document.querySelector('.card')).backgroundColor")
-    r, g, b = (int(x) for x in re.findall(r"\d+", bg)[:3])
-    assert r + g + b < 200, bg
+    assert sum(css_rgb(bg)) < 200, bg
 
 
 def test_onboarding_screens_fit_mobile_width(mobile_page):

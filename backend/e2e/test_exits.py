@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import expect
 
-from e2e.conftest import USERS, login, logout
+from e2e.conftest import USERS, css_rgb, login, logout
 from e2e.flows import approve, choose, clear_department, close_toasts, open_exit, toast
 
 USERS.setdefault("leaver", "leaver@example.com")
@@ -200,7 +200,7 @@ def test_exit_screens_in_dark_mode(page):
     page.goto(f"{EXITS}?tab=reasons")
     expect(page.get_by_role("heading", name="Main reason for leaving")).to_be_visible()
     bg = page.evaluate("getComputedStyle(document.querySelector('.card')).backgroundColor")
-    assert sum(int(x) for x in re.findall(r"\d+", bg)[:3]) < 200, bg
+    assert sum(css_rgb(bg)) < 200, bg
 
 
 def test_exit_screens_fit_phone_width(mobile_page):

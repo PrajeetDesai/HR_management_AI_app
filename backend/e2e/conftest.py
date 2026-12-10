@@ -113,3 +113,17 @@ def logout(page) -> None:
     page.get_by_role("button", name="Account menu").click()
     page.get_by_role("menuitem", name="Sign out").click()
     playwright_api.expect(page).to_have_url(f"{BASE_URL}/#/login")
+
+
+def css_rgb(value: str) -> tuple[int, int, int]:
+    """Red, green and blue (0-255) of a computed CSS colour, ignoring its alpha.
+
+    See-through panels use color-mix(), which the browser reports as "color(srgb 0.05 0.09 0.15 / 0.62)"
+    instead of "rgb(14, 22, 38)".
+    """
+    m = re.match(r"color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)", value)
+    if m:
+        return tuple(round(float(x) * 255) for x in m.groups())  # type: ignore[return-value]
+    m = re.match(r"rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)", value)
+    assert m, f"not a colour I can read: {value}"
+    return tuple(int(x) for x in m.groups())  # type: ignore[return-value]

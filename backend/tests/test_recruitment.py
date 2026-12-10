@@ -465,6 +465,34 @@ def test_ai_drafts_never_include_candidate_personal_data(monkeypatch):
     assert "Asha" not in prompts[0]
 
 
+def test_the_email_template_comes_at_once_without_asking_the_ai(client, db, team, monkeypatch):
+    """The email dialog opens with the template; a local AI model can take minutes, so it is asked only on request."""
+    asked = []
+    monkeypatch.setattr("app.services.llm.generate_text", lambda prompt, system=None, max_tokens=None: asked.append(prompt) or
+                        "Subject: Hello from {company}\n\nDear {candidate_first_name},\nThanks.\n{sender_name}")
+    _, hr = team["hr"]
+    app = client.post(f"{R}/jobs/{open_job(db).id}/applications", headers=hr, json={"candidate_ids": [candidate(db).id]}).json()[0]
+    url = f"{R}/applications/{app['id']}/draft-email"
+    quick = client.post(url, headers=hr, json={"kind": "status_update", "use_ai": False}).json()
+    assert quick["source"] == "template" and quick["body"].startswith("Dear Asha,") and asked == []
+    ai = client.post(url, headers=hr, json={"kind": "status_update"}).json()  # use_ai defaults to true
+    assert ai["source"] == "ai" and ai["body"].startswith("Dear Asha,") and len(asked) == 1
+
+    # A draft with a gap of the model's own ({date}) is not used: the complete template comes instead
+    monkeypatch.setattr("app.services.llm.generate_text", lambda prompt, system=None, max_tokens=None:
+                        "Subject: Interview\n\nDear {candidate_first_name},\nSee you on {date}.\n{sender_name}")
+    gap = client.post(url, headers=hr, json={"kind": "status_update"}).json()
+    assert gap["source"] == "template" and "{" not in gap["body"] + gap["subject"]
+
+    # Names the model makes up in the greeting or sign-off are replaced by the real ones
+    monkeypatch.setattr("app.services.llm.generate_text", lambda prompt, system=None, max_tokens=None:
+                        "Subject: Re: Your application\n\nDear Rohan,\n\nYou are through to the next round.\n\nKind regards,\nAmit Jain\nSome Co")
+    named = client.post(url, headers=hr, json={"kind": "status_update"}).json()
+    assert named["source"] == "ai" and named["subject"] == "Your application"
+    assert named["body"].startswith("Dear Asha,\n\nYou are through to the next round.\n\nKind regards,\n")
+    assert "Rohan" not in named["body"] and "Amit" not in named["body"] and "Some Co" not in named["body"]
+
+
 def test_external_calendars_are_optional(monkeypatch):
     import httpx
 

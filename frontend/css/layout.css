@@ -70,7 +70,7 @@ main:focus { outline: none; }
 .back-link:hover { color: var(--color-text); text-decoration: none; }
 .profile-head { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; }
 
-/* Welcome band at the top of the dashboard: white text on the brand green */
+/* Welcome band at the top of the dashboard: white text on the brand blue */
 .page-hero { position: relative; isolation: isolate; overflow: hidden; margin-bottom: var(--space-6); padding: var(--space-6) var(--space-8);
   border-radius: var(--radius-xl); background: var(--brand-gradient); color: #fff; box-shadow: var(--shadow-elevated); animation: fade-in var(--duration-slow) var(--ease-out); }
 .page-hero::before, .page-hero::after { content: ""; position: absolute; z-index: -1; border-radius: 50%; background: #fff; pointer-events: none; }

@@ -389,6 +389,7 @@ Settings are read from `.env` in the project folder; real environment variables 
 | `UPLOAD_DIR`, `MODEL_DIR`, `LOG_DIR`, `BACKUP_DIR` | in the project | Folders for files, models, logs and backups |
 | `SMTP_*` | off | Email |
 | `LLM_PROVIDER` | `disabled` | `openai`, `claude`, `ollama` or `disabled` |
+| `LLM_TIMEOUT_SECONDS`, `OLLAMA_MODEL`, `OLLAMA_KEEP_ALIVE` | `120`, `llama3.1`, `30m` | Longest wait for a draft; the local model; how long Ollama keeps it loaded |
 | `COMPANY_NAME`, `COMPANY_ADDRESS` | demo values | Printed on letters and payslips |
 | `TESSERACT_CMD`, `OCR_LANGUAGES` | blank, `eng` | Optional OCR |
 | `ZK_DEVICE_IP`, `ZK_DEVICE_PORT`, `ZK_DEVICE_PASSWORD` | blank, 4370, 0 | Optional attendance device |

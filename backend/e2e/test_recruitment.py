@@ -15,7 +15,7 @@ import time
 
 from playwright.sync_api import expect
 
-from e2e.conftest import login, logout
+from e2e.conftest import css_rgb, login, logout
 from e2e.flows import approve_link, panel, toast
 
 SCREENS = [("/#/recruitment", "Jobs"), ("/#/recruitment/candidates", "Candidates"),
@@ -303,5 +303,4 @@ def test_recruitment_screens_render_in_dark_mode(page):
     # Surfaces really are dark (not just the attribute)
     page.locator(".vendor-card").first.wait_for()
     bg = page.evaluate("getComputedStyle(document.querySelector('.vendor-card')).backgroundColor")
-    r, g, b = (int(x) for x in re.findall(r"\d+", bg)[:3])
-    assert r + g + b < 200, bg
+    assert sum(css_rgb(bg)) < 200, bg

@@ -4,24 +4,25 @@
  * properties. Dark mode overrides the colour tokens under [data-theme="dark"].
  * All text/background pairs meet WCAG AA contrast (>= 4.5:1 for body text).
  *
- * Theme "Forest": green. A dark forest sidebar in both modes, emerald actions,
- * sage-tinted neutrals. The chart colours were checked for colour-blind separation.
+ * Theme "Azure": bright blue. A deep navy sidebar in both modes, royal-blue actions,
+ * cool blue-grey neutrals. The chart colours were checked for colour-blind separation
+ * (lightness, chroma, protan/deutan distance and contrast, in both modes).
  */
 :root {
   /* ---- Colour ---------------------------------------------------------- */
-  --color-bg: #f3f6f4;
+  --color-bg: #f2f5fb;
   --color-surface: #ffffff;
-  --color-surface-2: #ecf2ee;          /* muted panels, table headers */
-  --color-text: #0f2a21;
-  --color-text-muted: #4b6157;
-  --color-border: #dbe5df;
-  --color-border-strong: #c2d0c8;
+  --color-surface-2: #eaf0fa;          /* muted panels, table headers */
+  --color-text: #0f1a33;
+  --color-text-muted: #4a5875;
+  --color-border: #d8e0ee;
+  --color-border-strong: #bfcbe0;
 
-  --color-primary: #047857;            /* emerald */
-  --color-primary-hover: #065f46;
+  --color-primary: #1d4ed8;            /* royal blue */
+  --color-primary-hover: #1e40af;
   --color-primary-contrast: #ffffff;
-  --color-primary-soft: #e1f3e9;
-  --color-primary-soft-text: #065f46;
+  --color-primary-soft: #e0eaff;
+  --color-primary-soft-text: #1e3a8a;
 
   --color-success: #16794a;
   --color-success-soft: #e5f6ec;
@@ -32,30 +33,30 @@
   --color-info: #0b6b9e;
   --color-info-soft: #e8f5fd;
 
-  --color-focus: #047857;
-  --color-overlay: rgb(6 22 17 / 0.5);
+  --color-focus: #1d4ed8;
+  --color-overlay: rgb(10 18 40 / 0.5);
 
-  /* Charts: fixed order, never cycled (green, blue, amber, magenta, violet) */
-  --chart-1: #0a9466;
-  --chart-2: #257de0;
+  /* Charts: fixed order, never cycled (blue, teal, amber, magenta, violet) */
+  --chart-1: #257de0;
+  --chart-2: #0d9488;
   --chart-3: #c27c00;
   --chart-4: #e24d8b;
   --chart-5: #6a4ce2;
 
   /* Sidebar: dark in both modes */
-  --sidebar-bg: #0c2a21;
-  --sidebar-text: #d6e8de;
-  --sidebar-muted: #94b8a8;
+  --sidebar-bg: #0b1733;
+  --sidebar-text: #dbe4f6;
+  --sidebar-muted: #9aabcc;
   --sidebar-hover: rgb(255 255 255 / 0.07);
   --sidebar-border: rgb(255 255 255 / 0.08);
-  --sidebar-active-bg: rgb(52 211 153 / 0.16);
-  --sidebar-active-text: #a7f3d0;
-  --sidebar-accent: #34d399;            /* mint */
-  --sidebar-accent-text: #052e21;
-  --sidebar-focus: #6ee7b7;
+  --sidebar-active-bg: rgb(96 165 250 / 0.18);
+  --sidebar-active-text: #bfdbfe;
+  --sidebar-accent: #60a5fa;            /* sky blue */
+  --sidebar-accent-text: #0b1a33;
+  --sidebar-focus: #93c5fd;
 
   /* Brand band: sign-in screen and the dashboard welcome (white text on it) */
-  --brand-gradient: linear-gradient(135deg, #0b3a2c 0%, #0a5a43 60%, #0a6a4f 100%);
+  --brand-gradient: linear-gradient(135deg, #172f6e 0%, #1d4ed8 60%, #2563eb 100%);
 
   /* ---- Typography ------------------------------------------------------ */
   --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -95,10 +96,10 @@
   --radius-full: 999px;
 
   /* ---- Shadows (tinted with the brand ink) ---------------------------- */
-  --shadow-xs: 0 1px 2px rgb(12 42 33 / 0.06);
-  --shadow-card: 0 1px 2px rgb(12 42 33 / 0.04), 0 4px 14px -4px rgb(12 42 33 / 0.08);
-  --shadow-elevated: 0 12px 28px -8px rgb(12 42 33 / 0.18), 0 4px 8px -4px rgb(12 42 33 / 0.08);
-  --shadow-overlay: 0 24px 48px -12px rgb(12 42 33 / 0.32);
+  --shadow-xs: 0 1px 2px rgb(15 27 51 / 0.06);
+  --shadow-card: 0 1px 2px rgb(15 27 51 / 0.04), 0 4px 14px -4px rgb(15 27 51 / 0.08);
+  --shadow-elevated: 0 12px 28px -8px rgb(15 27 51 / 0.18), 0 4px 8px -4px rgb(15 27 51 / 0.08);
+  --shadow-overlay: 0 24px 48px -12px rgb(15 27 51 / 0.32);
 
   /* ---- Layout ---------------------------------------------------------- */
   --sidebar-width: 16rem;
@@ -123,19 +124,19 @@
 }
 
 [data-theme="dark"] {
-  --color-bg: #08120e;
-  --color-surface: #0f1d17;
-  --color-surface-2: #152a21;
-  --color-text: #e2efe8;
-  --color-text-muted: #9ab3a7;
-  --color-border: #1f3a2e;
-  --color-border-strong: #2b4c3d;
+  --color-bg: #070c17;
+  --color-surface: #0e1626;
+  --color-surface-2: #152036;
+  --color-text: #e3e9f5;
+  --color-text-muted: #9cabc6;
+  --color-border: #1f2d47;
+  --color-border-strong: #2c3d5e;
 
-  --color-primary: #34d399;
-  --color-primary-hover: #6ee7b7;
-  --color-primary-contrast: #052e21;
-  --color-primary-soft: #123b2d;
-  --color-primary-soft-text: #a7f3d0;
+  --color-primary: #60a5fa;
+  --color-primary-hover: #93c5fd;
+  --color-primary-contrast: #0b1a33;
+  --color-primary-soft: #14284d;
+  --color-primary-soft-text: #bfdbfe;
 
   --color-success: #5ad48c;
   --color-success-soft: #0f3321;
@@ -146,20 +147,20 @@
   --color-info: #5cc4f5;
   --color-info-soft: #0f2c3d;
 
-  --color-focus: #6ee7b7;
-  --color-overlay: rgb(1 6 4 / 0.7);
+  --color-focus: #93c5fd;
+  --color-overlay: rgb(2 5 12 / 0.7);
 
-  --chart-1: #12a77a;
-  --chart-2: #338ced;
+  --chart-1: #338ced;
+  --chart-2: #1bb0a3;
   --chart-3: #d28e05;
   --chart-4: #e24d8b;
   --chart-5: #9887ef;
 
-  --sidebar-bg: #050e0a;
-  --sidebar-text: #d0e4d9;
-  --sidebar-muted: #8fae9f;
+  --sidebar-bg: #050b1a;
+  --sidebar-text: #d4def2;
+  --sidebar-muted: #93a4c4;
 
-  --brand-gradient: linear-gradient(135deg, #0a2a20 0%, #0d4233 60%, #0f4f3c 100%);
+  --brand-gradient: linear-gradient(135deg, #0c1a3d 0%, #13306e 60%, #173a85 100%);
 
   --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.35);
   --shadow-card: 0 1px 3px rgb(0 0 0 / 0.4);
