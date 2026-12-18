@@ -1,4 +1,4 @@
-# HR Management System
+# HR Management System Using AI
 
 An AI-assisted HR management system for Indian companies. It is built from an HR workload study that lists **71 HR tasks in 8 areas** and marks each one **AI** or **Manual**:
 
